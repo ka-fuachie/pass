@@ -41,7 +41,7 @@ private struct DropHint: View {
                 Text(line).foregroundStyle(Color.dim).lineLimit(1).truncationMode(.middle).padding(.top, 2).padding(.horizontal, 24)
             }
         }
-        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner).strokeBorder(Color.blue, lineWidth: over ? 2.5 : 0) }
+        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner).strokeBorder(Color.accent, lineWidth: over ? 2.5 : 0) }
         .transition(.opacity)
     }
 
@@ -126,7 +126,7 @@ private struct ClipLine: View {
                 }
             }
             Spacer(minLength: 0)
-            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .blue) { model.sendClip() }
+            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .accent) { model.sendClip() }
         }
         .padding(EdgeInsets(top: 10, leading: file ? 10 : 14, bottom: 10, trailing: 10)).frame(minHeight: 55)
         .background(.white.opacity(0.11), in: .rect(cornerRadius: 14))
@@ -139,7 +139,7 @@ private struct Bar: View {
         GeometryReader { size in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(Color.blue).frame(width: max(4, size.size.width * min(max(part, 0), 1)))
+                Capsule().fill(Color.accent).frame(width: max(4, size.size.width * min(max(part, 0), 1)))
             }
         }
         .frame(height: 4).animation(.linear(duration: 0.15), value: part)
@@ -233,7 +233,7 @@ private struct EntryRow: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: did != nil ? "checkmark" : symbol).font(.system(size: 11, weight: .medium)).frame(width: 28, height: 28)
-                    .background(did != nil || hot ? Color.blue : .white.opacity(0.16), in: .circle)
+                    .background(did != nil || hot ? Color.accent : .white.opacity(0.16), in: .circle)
             }
             .padding(.horizontal, 8).frame(height: 52).background(.white.opacity(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
         }

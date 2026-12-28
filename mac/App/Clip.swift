@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import UniformTypeIdentifiers
 
 /// Something on this Mac that can be sent.
@@ -112,7 +113,7 @@ extension NSImage {
     /// A small version of a picture file, without reading the big one into memory.
     static func small(_ url: URL) -> NSImage? {
         guard url.isPicture, let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 160, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary)
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 160, kCGImageSourceCreateThumbnailWithTransform: true] as [CFString: Any] as CFDictionary)
         else { return nil }
         return NSImage(cgImage: image, size: .zero)
     }

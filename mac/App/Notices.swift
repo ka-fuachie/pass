@@ -4,7 +4,7 @@ import UserNotifications
 /// Tells about what arrived while the popup is closed, with the Mac's own notifications.
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
     // Without an app around it, as in the checks, macOS has no notifications.
-    private let center = Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
+    private let center: UNUserNotificationCenter? = Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
 
     override init() {
         super.init()

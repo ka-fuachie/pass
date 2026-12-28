@@ -64,7 +64,7 @@ final class MenuIcon {
     /// Drawn on the same 24 by 24 grid as in the design.
     static func image(_ middle: Middle, side: CGFloat = 18) -> NSImage {
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
-            let scale = side / 24
+            let scale = Double(side) / 24
             func line(_ points: [(Double, Double)]) {
                 let path = NSBezierPath()
                 path.lineWidth = 2 * scale
@@ -82,7 +82,7 @@ final class MenuIcon {
             case .tick: line([(8.4, 12.2), (11, 14.8), (15.6, 9.6)])
             case .arrow(let shift, let way):
                 NSGraphicsContext.saveGraphicsState()
-                if shift != 0 { NSBezierPath(rect: NSRect(x: 6.4 * scale, y: 0, width: 11.2 * scale, height: side)).addClip() }
+                if shift != 0 { NSBezierPath(rect: NSRect(x: 6.4 * scale, y: 0, width: 11.2 * scale, height: Double(side))).addClip() }
                 let x = { (at: Double) in 12 + way * (at - 12 + shift) }
                 line([(x(8), 12), (x(16), 12)])
                 line([(x(13), 9), (x(16), 12), (x(13), 15)])

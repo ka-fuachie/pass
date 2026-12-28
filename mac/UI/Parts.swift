@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Color {
-    static let blue = Color(red: 10 / 255, green: 132 / 255, blue: 1)
+    static let accent = Color(red: 10 / 255, green: 132 / 255, blue: 1)
     static let dim = Color.white.opacity(0.74)
     static let bad = Color(red: 1, green: 196 / 255, blue: 176 / 255)
     init(_ hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
@@ -35,7 +35,7 @@ struct Tile: View {
     @State private var loaded: NSImage?
 
     var body: some View {
-        let look = look
+        let look = self.look
         ZStack {
             look.back
             if let shown = picture ?? loaded { Image(nsImage: shown).resizable().scaledToFill() }

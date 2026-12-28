@@ -13,7 +13,7 @@ struct SettingsView: View {
             .padding(EdgeInsets(top: 12, leading: 12, bottom: 4, trailing: 14))
             section("Device") {
                 HStack(spacing: 11) {
-                    Image(systemName: "iphone.gen1").font(.system(size: 16)).frame(width: 34, height: 34).background(Color.blue, in: .circle)
+                    Image(systemName: "iphone.gen1").font(.system(size: 16)).frame(width: 34, height: 34).background(Color.accent, in: .circle)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(model.now.paired?.name ?? "").fontWeight(.semibold).lineLimit(1)
                         Text(model.connected ? "Connected over " + (model.now.hotspot ? "hotspot" : "Wi-Fi") : "Not connected").font(.system(size: 12)).foregroundStyle(model.connected ? Color.dim : .bad)
@@ -61,7 +61,7 @@ struct SettingsView: View {
     }
 
     private func toggle(_ name: String, _ on: Binding<Bool>) -> some View {
-        Toggle(isOn: on) { Text(name).frame(maxWidth: .infinity, alignment: .leading) }.toggleStyle(.switch).controlSize(.small).tint(.blue).padding(.horizontal, 12).frame(height: 38)
+        Toggle(isOn: on) { Text(name).frame(maxWidth: .infinity, alignment: .leading) }.toggleStyle(.switch).controlSize(.small).tint(Color.accent).padding(.horizontal, 12).frame(height: 38)
     }
 
     private func row(_ name: String, _ action: @escaping () -> Void, @ViewBuilder _ end: () -> some View) -> some View {
