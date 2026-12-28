@@ -117,7 +117,7 @@ private fun copy(text: String) {
     home()
 }
 
-private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(3500) }
+private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(6000) }
 
 /** The Mac's side, as docs/protocol.md has it. */
 private class Mac(val identity: Identity) {
