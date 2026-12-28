@@ -16,7 +16,7 @@ struct Identity {
     static func loadOrCreate(in folder: URL) throws -> Identity {
         let file = folder.appendingPathComponent("identity.p12")
         if FileManager.default.fileExists(atPath: file.path) { return try patiently(file) }
-        // About one new file in thirty comes back from macOS without its key, and says that all went well. So a new one only
+        // Now and then a new file comes back from macOS without its key, and says that all went well. So a new one only
         // counts when it can be read. An old one is never replaced, because the phone knows it.
         for _ in 1...10 {
             try create(file)
