@@ -98,6 +98,12 @@ private fun press(name: String): Boolean {
     return true
 }
 
+/** Presses it until it is gone. A question of Android can still be moving when it is first there. */
+private fun answer(name: String) { repeat(4) { if (!press(name)) return; if (until("$name goes", 3) { find(name) == null }) return } }
+
+/** A notification hangs over the top of the screen for a while, and would take the taps. */
+private fun quiet() { until("the notification goes", 12) { "mHeadsUp=true" !in shell("dumpsys notification") && screen().none { node -> node.names.any { it == "Pass" } && node.y < 300 } } }
+
 /** Presses it until that shows what it should. Right after a restart the phone does not hear every tap. */
 private fun go(name: String, shows: String) { repeat(4) { if (find(shows) != null) return; press(name); if (sees(shows, 6)) return } }
 
@@ -111,7 +117,7 @@ private fun copy(text: String) {
     home()
 }
 
-private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(1500) }
+private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(3500) }
 
 /** The Mac's side, as docs/protocol.md has it. */
 private class Mac(val identity: Identity) {
@@ -243,9 +249,10 @@ fun main() {
     val right = Thread { paired = mac.code("1593") }.apply { start() }
     type("1593"); right.join(20000)
     check("the right code pairs", paired)
-    check("asks for notifications", sees("send you notifications")); shot("ask-notifications"); press("Allow")
+    check("asks for notifications", sees("send you notifications")); shot("ask-notifications"); answer("Allow")
     check("explains the background permission", sees("Let Pass run in the background")); shot("ask-background")
-    press("Continue"); check("Android asks", sees("Let app always run in background?") || sees("background", 3)); press("Allow")
+    press("Continue"); check("Android asks", sees("Let app always run in background?") || sees("background", 3)); answer("Allow")
+    File(shots, "asked.txt").writeText(shell("logcat -d -v time | grep -iE 'GrantPermission|permissioncontroller|ActivityTaskManager|WindowManager|InputMethodManagerService|dev.fuachie.pass' | tail -400"))
     check("shows the Mac and that it is connected", sees("MacBook") && sees("Connected"))
     check("shows the empty list", sees("Ready to receive")); shot("home-empty")
     film.end()
@@ -299,7 +306,7 @@ fun main() {
     film = Film("folder")
     shell("mkdir -p '/sdcard/From Mac'")
     press("Settings"); press("Save files to"); sees("Another folder"); shot("folder-menu"); press("Another folder"); Thread.sleep(3000); shot("folder-picker")
-    if (find("From Mac") == null) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
+    if (!sees("From Mac", 8)) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
     press("From Mac"); Thread.sleep(1000)
     press(if (find("USE THIS FOLDER") != null) "USE THIS FOLDER" else "Use this folder"); Thread.sleep(1000)
     press(if (find("ALLOW") != null) "ALLOW" else "Allow")
@@ -312,6 +319,7 @@ fun main() {
     check("nothing half is left there", shell("ls -a '/sdcard/From Mac'").lines().none { it.startsWith(".pass") })
     home()
     check("the notification says the folder", mac.files("files", "second.pdf", mapOf("second.pdf" to pdf)) && until("notification") { "Saved to From Mac" in notices() })
+    shell("cmd statusbar expand-notifications"); Thread.sleep(1200); shell("cmd statusbar collapse"); Thread.sleep(1500); quiet()
     open(); press("Back"); check("they are in the list", sees("sunset.png")); Thread.sleep(1500); shot("folder-list")
     shell("rm -r '/sdcard/From Mac'")
     check("without the folder they go to Downloads again", mac.files("files", "third.pdf", mapOf("third.pdf" to pdf)) && "third.pdf" in shell("ls /sdcard/Download"))

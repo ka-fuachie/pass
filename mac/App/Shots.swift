@@ -27,7 +27,7 @@ enum Shots {
             ("fresh", { model.pretend(Link.Now(connected: true, paired: phone), connected: true, received: list, clip: text, fresh: list[0].id) }),
             ("sending", { model.pretend(Link.Now(connected: true, paired: phone, outgoing: [going("files", "demo.mov", .sending, "", 53, 100)]), connected: true, received: list, clip: movie) }),
             ("receiving", { model.pretend(Link.Now(connected: true, paired: phone, incoming: Progress(id: "x", kind: "files", label: "IMG_2050.jpg", done: 71, total: 100)), connected: true, received: list, clip: text) }),
-            ("both", { model.pretend(Link.Now(connected: true, paired: phone, outgoing: [going("files", "demo.mov", .sending, "", 53, 100)], incoming: Progress(id: "x", kind: "files", label: "IMG_2050.jpg", done: 62, total: 100)), connected: true, received: list, clip: text) }),
+            ("both", { model.pretend(Link.Now(connected: true, paired: phone, incoming: Progress(id: "x", kind: "files", label: "IMG_2050.jpg", done: 62, total: 100), outgoing: [going("files", "demo.mov", .sending, "", 53, 100)]), connected: true, received: list, clip: text) }),
             ("waiting", { model.pretend(Link.Now(paired: phone, outgoing: [going("text", "git rebase -i HEAD~3", .waiting)]), connected: false, received: list, clip: text) }),
             ("failed", { model.pretend(Link.Now(connected: true, paired: phone, outgoing: [going("files", "demo.mov", .failed, "space", 0, 100)]), connected: true, received: list, clip: text) }),
             ("empty", { model.pretend(Link.Now(connected: true, paired: phone), connected: true, received: [], clip: text) }),

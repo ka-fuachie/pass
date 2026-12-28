@@ -85,10 +85,10 @@ case "dock": dock()
 case "wallpaper": wallpaper()
 case "look":
     // What the switch in the settings does. There is no public way.
-    typealias Set = @convention(c) (Bool) -> Void
+    typealias Switch = @convention(c) (Bool) -> Void
     let sky = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW)
     guard let set = dlsym(sky, "SLSSetAppearanceThemeLegacy") else { print("macOS has no switch for it"); exit(1) }
-    unsafeBitCast(set, to: Set.self)(arguments[1] == "dark")
+    unsafeBitCast(set, to: Switch.self)(arguments[1] == "dark")
     usleep(500_000)
 default: print("what?"); exit(2)
 }
@@ -187,12 +187,12 @@ func dock() {
         if heard[name] == nil { print("\(time()): first heard \(name)") }
         heard[name, default: 0] += 1
     }
-    let look = Timer(timeInterval: 0.02, repeats: true) { _ in
+    let poll = Timer(timeInterval: 0.02, repeats: true) { _ in
         guard board.changeCount != count else { return }
         count = board.changeCount
         print("\(time()): the drag pasteboard changed, pressed: \(NSEvent.pressedMouseButtons), types: \((board.types ?? []).map(\.rawValue).joined(separator: ", "))")
     }
-    RunLoop.main.add(look, forMode: .common)
+    RunLoop.main.add(poll, forMode: .common)
     Thread.detachNewThread {
         usleep(300_000)
         at = CGPoint(x: there.midX, y: there.midY)
