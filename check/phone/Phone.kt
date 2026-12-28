@@ -180,6 +180,11 @@ private fun open() { shell("am start -n $APP/pass.MainActivity"); Thread.sleep(1
 
 fun main() {
     val apk = "phone/app/build/outputs/apk/release/app-release.apk"
+    // Also when the check itself falls over.
+    Runtime.getRuntime().addShutdownHook(Thread {
+        println(run("adb", "logcat", "-d", "-b", "crash").lines().takeLast(60).joinToString("\n") { "   crash: $it" })
+        File(shots, "log.txt").writeText(run("adb", "logcat", "-d", "-s", "Pass:V", "AndroidRuntime:E"))
+    })
     println(run("adb", "install", "-r", apk, seconds = 180))
     run("adb", "root"); run("adb", "wait-for-device")
     run("adb", "forward", "tcp:${Wire.PORT}", "tcp:${Wire.PORT}")
@@ -192,8 +197,6 @@ fun main() {
     press("While using the app")
     check("shows the scanner", sees("Scan the code on your Mac"))
     Thread.sleep(6000); shot("scan")
-    // The emulator has a room for a camera, with check/phone/code.png on its wall.
-    File(shots, "camera.txt").writeText(run("adb", "logcat", "-d").lines().filter { "amera" in it }.takeLast(150).joinToString("\n"))
     press("Type the code")
     check("shows the code page", sees("It’s under the QR code on your Mac."))
     var mac = dial(mine)!!
@@ -300,6 +303,5 @@ fun main() {
     val crashes = run("adb", "logcat", "-d", "-b", "crash").lines().count { "Process: $APP" in it }
     check("Pass never crashed by itself", crashes == 0)
     println(if (bad == 0) "All good" else "$bad wrong")
-    File(shots, "log.txt").writeText(run("adb", "logcat", "-d", "-s", "Pass:V", "AndroidRuntime:E", "CameraX:W", "CameraManagerGlobal:I", "Camera2CameraImpl:W", "MLKit:W"))
     exitProcess(if (bad == 0) 0 else 1)
 }
