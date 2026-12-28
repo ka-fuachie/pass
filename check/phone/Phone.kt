@@ -101,7 +101,17 @@ private fun press(name: String): Boolean {
 /** Presses it until that shows what it should. Right after a restart the phone does not hear every tap. */
 private fun go(name: String, shows: String) { repeat(4) { if (find(shows) != null) return; press(name); if (sees(shows, 6)) return } }
 
-private fun type(code: String) { val keys = screen(); for (digit in code) { keys.first { node -> node.names.any { it == "$digit" } && node.y > 1000 }.let { shell("input tap ${it.x} ${it.y}") } } }
+private fun type(code: String) = shell("input text $code")
+
+/** Copies something in another app, the way a person does. */
+private fun copy(text: String) {
+    shell("am start -a android.settings.APP_SEARCH_SETTINGS"); Thread.sleep(3000)
+    shell("input text '${text.replace(" ", "%s")}'"); Thread.sleep(800)
+    shell("input keycombination 113 29"); Thread.sleep(300); shell("input keycombination 113 31"); Thread.sleep(800)
+    home()
+}
+
+private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(1500) }
 
 /** The Mac's side, as docs/protocol.md has it. */
 private class Mac(val identity: Identity) {
@@ -207,7 +217,9 @@ fun main() {
     println(run("adb", "install", "-r", apk, seconds = 180))
     run("adb", "root"); run("adb", "wait-for-device")
     run("adb", "forward", "tcp:${Wire.PORT}", "tcp:${Wire.PORT}")
-    shell("settings put global device_name 'Note 20'; settings put system screen_off_timeout 1800000; svc power stayon true")
+    shell("settings put global device_name 'Note 20'; settings put system screen_off_timeout 1800000; svc power stayon true; settings put secure show_ime_with_hard_keyboard 1")
+    // The owner's phone has a low status bar and is dark.
+    shell("cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.noCutout; cmd uimode night yes"); Thread.sleep(3000)
     val mine = Identity.loadOrCreate(File.createTempFile("pass", "key").apply { delete() })
 
     // First run.
@@ -219,12 +231,14 @@ fun main() {
     Thread.sleep(6000); shot("scan")
     press("Type the code")
     check("shows the code page", sees("It’s under the QR code on your Mac."))
+    check("and the phone's keyboard by itself", until("the keyboard", 8) { "mInputShown=true" in shell("dumpsys input_method") })
     var mac = dial(mine)!!
     var paired = false
     val wrong = Thread { mac.code("4827") }.apply { start() }
     type("48"); shot("code"); type("28")
     check("says that a code is wrong", sees("Your Mac shows a new one now."))
     shot("code-wrong"); wrong.join(5000); mac.close()
+    night(false); shot("code-light"); night(true); sees("Type the code")
     mac = dial(mine)!!
     val right = Thread { paired = mac.code("1593") }.apply { start() }
     type("1593"); right.join(20000)
@@ -240,14 +254,15 @@ fun main() {
     film = Film("arriving")
     check("text arrives", mac.text("Order number 88214"))
     check("and shows", sees("Order number 88214"))
-    check("and is on the clipboard line", sees("Clipboard"))
+    check("and is not offered to send back", find("Clipboard") == null)
     val pdf = ByteArray(210_000) { (it * 7).toByte() }
     check("a file arrives", mac.files("files", "boarding-pass.pdf", mapOf("boarding-pass.pdf" to pdf)))
     check("a link arrives", mac.text("https://caniuse.com", "link"))
     check("an image to paste arrives", mac.files("image", "Image", mapOf("Image.png" to File("check/phone/picture.png").readBytes())))
     Thread.sleep(1500); shot("home-list")
+    night(false); shot("home-light"); night(true); sees("Order number 88214")
     check("the file is the same", shell("sha256sum /sdcard/Download/boarding-pass.pdf").startsWith(hex(MessageDigest.getInstance("SHA-256").digest(pdf))))
-    check("the clipboard line shows the image", sees("Image"))
+    check("the image is not offered to send back", find("Clipboard") == null)
 
     // Arriving while it is closed.
     home()
@@ -264,21 +279,62 @@ fun main() {
     shell("cmd statusbar expand-notifications"); Thread.sleep(1200); shot("shade"); shell("cmd statusbar collapse")
     film.end()
 
+    // Both ways at once, and leaving the list in between.
+    film = Film("both")
+    open()
+    val media = shell("content query --uri content://media/external/downloads --projection _id --where \"_display_name='boarding-pass.pdf'\"").substringAfter("_id=", "").takeWhile { it.isDigit() }
+    val share = "am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"
+    var going: String? = null
+    check("one arrives while another one goes", mac.files("files", "holiday.zip", mapOf("holiday.zip" to movie)) {
+        shell(share); going = mac.expect('O')?.json?.text("id"); open()
+        check("the one that goes shows", sees("boarding-pass.pdf")); check("and the one that comes", sees("holiday.zip")); shot("both-ways")
+        night(false); shot("both-ways-light"); night(true)
+        press("Settings"); sees("Save files to"); Thread.sleep(1000); press("Back"); Thread.sleep(150); shot("both-ways-back")
+    })
+    mac.send('N', "id" to going, "why" to "cancelled"); sees("Stopped on the Mac"); press("Remove")
+    Thread.sleep(1000); shot("both-ways-after")
+    film.end()
+
+    // Into another folder.
+    film = Film("folder")
+    shell("mkdir -p '/sdcard/From Mac'")
+    press("Settings"); press("Save files to"); sees("Another folder"); shot("folder-menu"); press("Another folder"); Thread.sleep(3000); shot("folder-picker")
+    if (find("From Mac") == null) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
+    press("From Mac"); Thread.sleep(1000)
+    press(if (find("USE THIS FOLDER") != null) "USE THIS FOLDER" else "Use this folder"); Thread.sleep(1000)
+    press(if (find("ALLOW") != null) "ALLOW" else "Allow")
+    check("the chosen folder shows in the settings", sees("From Mac")); shot("folder-chosen")
+    check("a file goes there", mac.files("files", "notes.pdf", mapOf("notes.pdf" to pdf)))
+    check("and is the same", shell("sha256sum '/sdcard/From Mac/notes.pdf'").startsWith(hex(MessageDigest.getInstance("SHA-256").digest(pdf))))
+    check("the same name gets a number", mac.files("files", "notes.pdf", mapOf("notes.pdf" to pdf)) && "notes (1).pdf" in shell("ls '/sdcard/From Mac'"))
+    check("a folder goes there", mac.files("folder", "Höliday", holiday) && shell("cat '/sdcard/From Mac/Höliday/a.txt' '/sdcard/From Mac/Höliday/in/.hidden' '/sdcard/From Mac/Höliday/in/what_.txt'") == "onetwothree")
+    check("a picture goes there", mac.files("files", "sunset.png", mapOf("sunset.png" to File("check/phone/picture.png").readBytes())))
+    check("nothing half is left there", shell("ls -a '/sdcard/From Mac'").lines().none { it.startsWith(".pass") })
+    home()
+    check("the notification says the folder", mac.files("files", "second.pdf", mapOf("second.pdf" to pdf)) && until("notification") { "Saved to From Mac" in notices() })
+    open(); press("Back"); check("they are in the list", sees("sunset.png")); Thread.sleep(1500); shot("folder-list")
+    shell("rm -r '/sdcard/From Mac'")
+    check("without the folder they go to Downloads again", mac.files("files", "third.pdf", mapOf("third.pdf" to pdf)) && "third.pdf" in shell("ls /sdcard/Download"))
+    home()
+    film.end()
+
     // Sending.
     film = Film("sending")
     check("shared text reaches the Mac", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Pick up the parcel before 5' -n $APP/pass.ShareActivity"); mac.take()?.first == "text Pick up the parcel before 5" })
     Thread.sleep(300); shot("sent")
     check("a shared page goes as a link", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/x?y=1' -n $APP/pass.ShareActivity"); mac.take()?.first == "link https://example.com/x?y=1" })
-    val media = shell("content query --uri content://media/external/downloads --projection _id --where \"_display_name='boarding-pass.pdf'\"").substringAfter("_id=", "").takeWhile { it.isDigit() }
     check("Android knows the saved file", media.isNotEmpty())
     check("a shared file reaches the Mac", run { shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"); mac.take()?.let { it.first == "files boarding-pass.pdf" && it.second.contentEquals(pdf) } == true })
+    check("text arrives to send back", mac.text("git rebase -i HEAD~3"))
     // Only a few tiles, so that all of them are on the first page.
     shell("settings put secure sysui_qs_tiles 'custom($APP/pass.SendTile),internet,bt,flashlight'"); Thread.sleep(3000)
     shell("cmd statusbar expand-settings"); sees("Send clipboard"); Thread.sleep(1500); shot("tile")
     check("the quick settings tile sends the clipboard", run { press("Send clipboard"); mac.take()?.first == "text git rebase -i HEAD~3" })
     Thread.sleep(300); shot("tile-sent"); shell("cmd statusbar collapse"); Thread.sleep(700)
+    copy("npm create vite")
     open()
-    check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text git rebase -i HEAD~3" })
+    check("what was copied here is offered", sees("npm create vite")); shot("clipboard")
+    check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text npm create vite" })
 
     film.end()
 
@@ -289,7 +345,7 @@ fun main() {
     press("Send clipboard to MacBook")
     check("what is sent now waits", sees("Waiting for MacBook")); shot("waiting")
     mac = dial(mine)!!
-    check("and goes by itself", mac.take()?.first == "text git rebase -i HEAD~3" && sees("Connected"))
+    check("and goes by itself", mac.take()?.first == "text npm create vite" && sees("Connected"))
     check("a full Mac shows as a problem", run {
         shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity")
         val id = mac.expect('O')?.json?.text("id"); mac.send('N', "id" to id, "why" to "space"); open(); sees("No space on the Mac")
@@ -300,6 +356,7 @@ fun main() {
 
     // Rows and settings.
     press("Settings"); check("settings open", sees("Save files to")); shot("settings")
+    night(false); shot("settings-light"); night(true); sees("Save files to")
     check("nothing is missing", screen().none { node -> node.names.any { it == "Needs your attention" } })
     press("Back")
 
