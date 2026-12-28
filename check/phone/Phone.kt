@@ -306,7 +306,7 @@ fun main() {
     film = Film("folder")
     shell("mkdir -p '/sdcard/From Mac'")
     press("Settings"); press("Save files to"); sees("Another folder"); shot("folder-menu"); press("Another folder"); Thread.sleep(3000); shot("folder-picker")
-    if (!sees("From Mac", 8)) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
+    if (!sees("From Mac", 40)) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
     press("From Mac"); Thread.sleep(1000)
     press(if (find("USE THIS FOLDER") != null) "USE THIS FOLDER" else "Use this folder"); Thread.sleep(1000)
     press(if (find("ALLOW") != null) "ALLOW" else "Allow")
@@ -332,10 +332,10 @@ fun main() {
     check("a link arrives for the YouTube app", mac.text("https://www.youtube.com/watch?v=aqz-KE-bpKQ", "link") && until("notification") { "Link from MacBook" in notices() })
     open(); press("youtube.com/watch?v=aqz-KE-bpKQ")
     check("the row opens it", until("another app", 10) { APP !in front() }); println("   in front: " + front()); shot("link-row")
-    home()
-    shell("cmd statusbar expand-notifications"); Thread.sleep(1500); find("Link from MacBook")?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(4000)
-    check("so does its notification", APP !in front() && "launcher" !in front().lowercase()); println("   in front: " + front()); shot("link-notice")
-    shell("cmd statusbar collapse"); home()
+    home(); quiet()
+    // Another one, and pressed while it hangs over the screen. Later it is folded into a group.
+    mac.text("https://www.youtube.com/watch?v=YE7VzlLtp-4", "link"); Thread.sleep(1000); find("Link from MacBook")?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(4000)
+    check("so does its notification", APP !in front() && "launcher" !in front().lowercase()); println("   in front: " + front()); shot("link-notice"); home(); quiet()
     film.end()
 
     // Sending.

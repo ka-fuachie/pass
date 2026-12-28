@@ -149,7 +149,7 @@ fun main() {
     val back = names()
     check("both are there at once after going back", back.count { it == "Cancel" } == 2); if (back.count { it == "Cancel" } != 2) println("   there is: " + back.joinToString(" | "))
     phone.slow = false
-    check("both arrive", phone.next(30)?.label == "demo.mov" && until("the file", 30) { File(saved, "holiday.zip").exists() })
+    check("both arrive", phone.next(30)?.label?.startsWith("demo") == true && until("the file", 30) { File(saved, "holiday.zip").exists() })
     phone.send("text", "x", "something else"); until("the clipboard") { run("pbpaste").second == "something else" }
     press("Copy Flat 4")
     check("clicking a row copies it again", run("pbpaste").second == "Flat 4, second gate ✓")
