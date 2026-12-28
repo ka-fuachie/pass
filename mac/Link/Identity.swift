@@ -15,7 +15,31 @@ struct Identity {
     /// macOS has no public way to make a certificate, so the openssl that comes with it does.
     static func loadOrCreate(in folder: URL) throws -> Identity {
         let file = folder.appendingPathComponent("identity.p12")
-        if !FileManager.default.fileExists(atPath: file.path) { try create(file) }
+        if FileManager.default.fileExists(atPath: file.path) { return try patiently(file) }
+        // About one new file in thirty comes back from macOS without its key, and says that all went well. So a new one only
+        // counts when it can be read. An old one is never replaced, because the phone knows it.
+        for _ in 1...10 {
+            try create(file)
+            if let good = try? patiently(file) { return good }
+            unreadable += 1
+            try FileManager.default.removeItem(at: file)
+        }
+        throw Trouble("macOS could not read any of the keys it made")
+    }
+
+    /// For the checks: how many files had to be read again, and how many had to be made again.
+    private(set) static var again = 0, unreadable = 0
+
+    private static func patiently(_ file: URL) throws -> Identity {
+        for _ in 1...4 {
+            if let good = try? read(file) { return good }
+            again += 1
+            usleep(150_000)
+        }
+        return try read(file)
+    }
+
+    private static func read(_ file: URL) throws -> Identity {
         // Only in memory. In the keychain, macOS would ask for a password after every update.
         let options: [CFString: Any] = [kSecImportExportPassphrase: word, kSecImportToMemoryOnly: true]
         var found: CFArray?

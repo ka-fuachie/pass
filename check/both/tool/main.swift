@@ -9,7 +9,7 @@ try FileManager.default.createDirectory(at: downloads, withIntermediateDirectori
 // "keys" makes a lot of keys, because one failed once and nobody saw why.
 if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "keys" {
     var failed = 0
-    for n in 1...60 {
+    for n in 1...150 {
         let one = folder.appendingPathComponent("key-\(n)")
         try FileManager.default.createDirectory(at: one, withIntermediateDirectories: true)
         do {
@@ -18,7 +18,8 @@ if CommandLine.arguments.count > 2, CommandLine.arguments[2] == "keys" {
         } catch { print("FAIL key \(n): \(error)"); failed += 1 }
     }
     try? FileManager.default.removeItem(at: folder)
-    print(failed == 0 ? "ok   made and read 60 keys" : "\(failed) keys failed")
+    print("     read again \(Identity.again) times, made again \(Identity.unreadable)")
+    print(failed == 0 ? "ok   made and read 150 keys" : "\(failed) keys failed")
     exit(failed == 0 ? 0 : 1)
 }
 
