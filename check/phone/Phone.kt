@@ -45,6 +45,19 @@ private fun shot(name: String) {
     ProcessBuilder("adb", "exec-out", "screencap", "-p").redirectOutput(file).start().waitFor(30, TimeUnit.SECONDS)
 }
 
+/** Films the screen until [end], for three minutes at most. */
+private class Film(private val name: String) {
+    private val process = ProcessBuilder("adb", "shell", "screenrecord", "--time-limit", "175", "--size", "540x1200", "--bit-rate", "3000000", "/sdcard/$name.mp4").redirectErrorStream(true).start()
+    init { Thread.sleep(700) }
+    fun end() {
+        Thread.sleep(1200)
+        shell("pkill -INT screenrecord")
+        process.waitFor(10, TimeUnit.SECONDS)
+        run("adb", "pull", "/sdcard/$name.mp4", File(shots, "$name.mp4").path)
+        shell("rm -f /sdcard/$name.mp4")
+    }
+}
+
 private class Node(val names: List<String>, val x: Int, val y: Int, val enabled: Boolean)
 
 private fun screen(): List<Node> {
@@ -198,6 +211,7 @@ fun main() {
     val mine = Identity.loadOrCreate(File.createTempFile("pass", "key").apply { delete() })
 
     // First run.
+    var film = Film("pairing")
     open()
     check("asks for the camera first", sees("take pictures", 30) || sees("While using the app", 3))
     press("While using the app")
@@ -220,8 +234,10 @@ fun main() {
     press("Continue"); check("Android asks", sees("Let app always run in background?") || sees("background", 3)); press("Allow")
     check("shows the Mac and that it is connected", sees("MacBook") && sees("Connected"))
     check("shows the empty list", sees("Ready to receive")); shot("home-empty")
+    film.end()
 
     // Arriving while the app is open.
+    film = Film("arriving")
     check("text arrives", mac.text("Order number 88214"))
     check("and shows", sees("Order number 88214"))
     check("and is on the clipboard line", sees("Clipboard"))
@@ -246,8 +262,10 @@ fun main() {
     check("a movie arrives", mac.files("files", "demo.mov", mapOf("demo.mov" to movie)) { until("progress", 5) { notices().any { it.startsWith("Receiving demo.mov") } }; shell("cmd statusbar expand-notifications"); Thread.sleep(1500); shot("notice-receiving") })
     check("and nothing half is left", shell("ls -a /sdcard/Download").lines().none { it.startsWith(".pass") })
     shell("cmd statusbar expand-notifications"); Thread.sleep(1200); shot("shade"); shell("cmd statusbar collapse")
+    film.end()
 
     // Sending.
+    film = Film("sending")
     check("shared text reaches the Mac", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Pick up the parcel before 5' -n $APP/pass.ShareActivity"); mac.take()?.first == "text Pick up the parcel before 5" })
     Thread.sleep(300); shot("sent")
     check("a shared page goes as a link", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/x?y=1' -n $APP/pass.ShareActivity"); mac.take()?.first == "link https://example.com/x?y=1" })
@@ -262,7 +280,10 @@ fun main() {
     open()
     check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text git rebase -i HEAD~3" })
 
+    film.end()
+
     // The connection goes.
+    film = Film("waiting")
     mac.close()
     check("a lost connection shows after a while", sees("Not connected", 20))
     press("Send clipboard to MacBook")
@@ -275,6 +296,7 @@ fun main() {
     }); shot("failed")
     press("Retry"); check("trying again", mac.take()?.first == "files boarding-pass.pdf")
     Thread.sleep(1500); shot("home")
+    film.end()
 
     // Rows and settings.
     press("Settings"); check("settings open", sees("Save files to")); shot("settings")

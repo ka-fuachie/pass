@@ -1,5 +1,5 @@
 #!/bin/sh
-# Puts shots/ on a branch of its own, in place of what was there.
+# Puts shots/, the pictures and films, on a branch of its own, in place of what was there.
 set -e
 cd "$(dirname "$0")/.."
 [ -d shots ] || exit 0
