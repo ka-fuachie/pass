@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
 
     private fun use(entry: Entry): String? = when (entry.kind) {
         "text", "image" -> { core.copy(entry); "Copied" }
-        else -> try { startActivity(Opening.of(this, entry) ?: return null); "Opened" } catch (e: RuntimeException) { "No app can open this" }
+        else -> try { Opening.of(this, entry)?.let { startActivity(it); "Opened" } } catch (e: RuntimeException) { "No app can open this" }
     }
 
     private enum class Page { SCAN, CODE, HOME, SETTINGS }
