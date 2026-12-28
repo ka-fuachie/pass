@@ -12,7 +12,7 @@ dependencies {
 }
 
 // What check/ runs. They use the same code as the app.
-for ((name, main) in mapOf("both" to "pass.link.BothKt", "phone" to "pass.link.PhoneKt")) {
+for ((name, main) in mapOf("both" to "pass.link.BothKt", "phone" to "pass.link.PhoneKt", "mac" to "pass.link.MacKt")) {
     val set = sourceSets.create(name) {
         kotlin.srcDir("../../check/$name")
         compileClasspath += sourceSets["main"].output + configurations["runtimeClasspath"]
