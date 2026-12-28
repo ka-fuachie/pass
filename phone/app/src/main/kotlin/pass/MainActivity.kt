@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -54,7 +55,14 @@ class MainActivity : ComponentActivity() {
     private var explain by mutableStateOf(false)
 
     private val askCamera = registerForActivityResult(RequestPermission()) { look() }
-    private val askNotifications = registerForActivityResult(RequestPermission()) { look(); ListenService.start(this); explain = !background }
+    private var askedAgain = false
+    private val askNotifications: ActivityResultLauncher<String> = registerForActivityResult(RequestPermission()) { allowed ->
+        look()
+        ListenService.start(this)
+        // Neither yes nor no: the question went away without an answer. Once more, because Android will not ask by itself.
+        if (!allowed && !askedAgain && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) { askedAgain = true; askForNotifications() }
+        else explain = !background
+    }
     private val board by lazy { getSystemService(ClipboardManager::class.java) }
     private val copied = ClipboardManager.OnPrimaryClipChangedListener { readClip() }
 
@@ -103,10 +111,12 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("BatteryLife") // Without it, the phone stops answering while it is locked. It was tested.
     private fun allowBackground() = startActivity(Intent(ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
 
+    private fun askForNotifications() { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
     private fun allowNotifications() {
         if (Build.VERSION.SDK_INT >= 33 && !allowed(Manifest.permission.POST_NOTIFICATIONS) && (shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) || !core.settings.askedNotifications)) {
             core.settings.askedNotifications = true
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            askForNotifications()
         } else startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, packageName))
     }
 
@@ -132,7 +142,7 @@ class MainActivity : ComponentActivity() {
                 core.closePairing(); readClip()
                 if (!core.settings.introduced) {
                     core.settings.introduced = true
-                    if (notifications) explain = !background else { core.settings.askedNotifications = true; askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                    if (notifications) explain = !background else { core.settings.askedNotifications = true; askForNotifications() }
                 }
             }
             else {
