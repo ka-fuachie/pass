@@ -63,7 +63,15 @@ case "key":
     }
 case "copy":
     NSPasteboard.general.clearContents()
-    NSPasteboard.general.writeObjects(arguments.dropFirst().map { URL(fileURLWithPath: $0) as NSURL })
+    // With the name as text next to it, like Finder does.
+    let items = arguments.dropFirst().map { path in
+        let item = NSPasteboardItem(), url = URL(fileURLWithPath: path)
+        item.setString(url.absoluteString, forType: .fileURL)
+        item.setString(url.lastPathComponent, forType: .string)
+        return item
+    }
+    NSPasteboard.general.writeObjects(items)
+    print(NSPasteboard.general.types ?? [], (NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? [])
 case "copyimage":
     NSPasteboard.general.clearContents()
     NSPasteboard.general.writeObjects([NSImage(contentsOfFile: arguments[1])!])
@@ -113,7 +121,8 @@ func drag() {
         func move(_ to: CGPoint, _ steps: Int = 40) { let from = at; for i in 1...steps { at = CGPoint(x: from.x + (to.x - from.x) * Double(i) / Double(steps), y: from.y + (to.y - from.y) * Double(i) / Double(steps)); mouse(.leftMouseDragged) } }
         mouse(.mouseMoved); mouse(.leftMouseDown); usleep(200_000)
         move(CGPoint(x: at.x, y: at.y - 40), 10)
-        move(CGPoint(x: at.x + 60, y: 150))
+        // A link has to come closer than a file.
+        move(CGPoint(x: at.x + 60, y: arguments[1].hasPrefix("http") ? 25 : 150))
         usleep(900_000)
         guard let frame = popup() else { print("the popup did not open"); mouse(.leftMouseUp); usleep(500_000); exit(1) }
         move(CGPoint(x: frame.minX + x, y: frame.minY + y))

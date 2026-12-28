@@ -86,7 +86,7 @@ fun main() {
     press("Send clipboard to Note 20")
     check("and sends it", phone.next()?.text == "npm create vite@latest")
     val movie = File(home, "demo.mov").apply { writeBytes(ByteArray(48_000_000) { (it / 777).toByte() }) }
-    hands("copy", movie.path)
+    println("   " + hands("copy", movie.path).second)
     check("a copied file shows with its size", sees("48 MB"))
     press("Send clipboard to Note 20")
     check("and arrives", phone.next()?.let { it.label == "demo.mov" && it.size == 48_000_000L } == true)
@@ -131,6 +131,7 @@ fun main() {
     println("   " + run("pluginkit", "-m", "-v", "-i", "dev.fuachie.pass.share").second)
     val file = hands("share", movie.path)
     check("a file from the Share menu", phone.next(20)?.label == "demo.mov"); println("   " + file.second)
+    println(run("sh", "-c", "log show --last 1m --style compact --predicate 'process == \"PassShare\"' 2>/dev/null | tail -15").second.lines().joinToString("\n") { "   share: $it" })
     val page = hands("share", "https://example.com/page")
     check("a page from the Share menu", phone.next(20)?.text == "https://example.com/page"); println("   " + page.second)
 
