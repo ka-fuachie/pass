@@ -27,6 +27,19 @@ private fun run(vararg command: String, seconds: Long = 40): Pair<Int, String> {
 }
 
 private fun shot(name: String) = run("/usr/sbin/screencapture", "-x", File(shots, "%02d-%s.png".format(++number, name)).path)
+/** Films the screen for so long, or until [end]. */
+private class Film(name: String, seconds: Int) {
+    private val file = File(shots, "$name.mov")
+    private val process = ProcessBuilder("/usr/sbin/screencapture", "-x", "-v", "-V", "$seconds", file.path).redirectErrorStream(true).start()
+    init { Thread.sleep(1500) }
+    fun end() {
+        process.waitFor(120, TimeUnit.SECONDS)
+        // Smaller, and any browser plays it.
+        val small = File(file.path.removeSuffix(".mov") + ".mp4")
+        if (run("avconvert", "-s", file.path, "-o", small.path, "-p", "Preset1280x720", "--replace", seconds = 120).first == 0) file.delete()
+    }
+}
+
 private fun check(what: String, good: Boolean) { println((if (good) "ok   " else "FAIL ") + what); if (!good) { bad++; shot("fail-$bad") } }
 private fun hands(vararg words: String) = run("/tmp/pass-hands", *words)
 private fun names() = hands("names").second.lines().map { it.substringAfter('\t') }
@@ -81,6 +94,7 @@ fun main() {
     Thread.sleep(1500); shot("paired")
 
     // The clipboard.
+    var film = Film("clipboard", 25)
     run("sh", "-c", "printf 'npm create vite@latest' | pbcopy")
     check("the clipboard line shows what is copied", sees("npm create vite@latest"))
     press("Send clipboard to Note 20")
@@ -100,7 +114,10 @@ fun main() {
     check("the shortcut sends without the popup", phone.next()?.run { kind == "link" && text == "https://www.example.com/a?b=c" } == true)
     check("and does not open it", names().none { it == "Clipboard" })
 
+    film.end()
+
     // Arriving.
+    film = Film("arriving", 20)
     phone.send("text", "x", "Flat 4, second gate ✓")
     check("text is copied", until("the clipboard") { run("pbpaste").second == "Flat 4, second gate ✓" })
     phone.send("files", "IMG_2041.png", file = File(home, "IMG_2041.png").apply { writeBytes(File("check/phone/picture.png").readBytes()) })
@@ -115,8 +132,11 @@ fun main() {
     press("Copy Flat 4")
     check("clicking a row copies it again", run("pbpaste").second == "Flat 4, second gate ✓")
 
+    film.end()
+
     // Dragging. The popup is closed and opens by itself.
     press("Pass, ")
+    film = Film("dragging", 45)
     val places = listOf(Triple(movie.path, 160 to 60, "drag-top"), Triple("image", 160 to 90, "drag-over-clipboard"), Triple(File(home, "cv.pdf").apply { writeBytes(ByteArray(184_000)) }.path, 40 to 280, "drag-over-list"), Triple("https://gitmoji.dev/", 280 to 150, "drag-link"))
     for ((what, at, name) in places) {
         phone.downloads.deleteRecursively() // Or it would be called demo (1).mov.
@@ -127,6 +147,8 @@ fun main() {
         if (!good) println("   $said, the phone got ${got?.label ?: "nothing"}")
         check("$name: closes again", until("closed", 8) { names().none { it == "Clipboard" || it == "Received" } })
     }
+
+    film.end()
 
     // The Share menu.
     println("   " + run("pluginkit", "-m", "-v", "-i", "dev.fuachie.pass.share").second)
