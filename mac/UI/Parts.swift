@@ -1,0 +1,74 @@
+import SwiftUI
+
+extension Color {
+    static let blue = Color(red: 10 / 255, green: 132 / 255, blue: 1)
+    static let dim = Color.white.opacity(0.74)
+    static let bad = Color(red: 1, green: 196 / 255, blue: 176 / 255)
+    init(_ hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
+}
+
+/// A round button with only a picture.
+struct RoundButton: View {
+    let symbol: String, name: String
+    var side = 28.0, glyph = 13.0
+    var back = Color.white.opacity(0.14), ink = Color.white
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: glyph, weight: .medium)).foregroundStyle(ink).frame(width: side, height: side).background(back, in: .circle).contentShape(.circle)
+        }
+        .buttonStyle(Pressed()).help(name).accessibilityLabel(name)
+    }
+}
+
+struct Pressed: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.6 : 1) }
+}
+
+/// The coloured square before a name, or the picture itself.
+struct Tile: View {
+    let kind: String, name: String
+    var side = 38.0
+    var picture: NSImage?
+    var file: URL?
+    @State private var loaded: NSImage?
+
+    var body: some View {
+        let look = look
+        ZStack {
+            look.back
+            if let shown = picture ?? loaded { Image(nsImage: shown).resizable().scaledToFill() }
+            else { Image(systemName: look.symbol).font(.system(size: side * 0.42, weight: .regular)).foregroundStyle(look.ink) }
+        }
+        .frame(width: side, height: side).clipShape(.rect(cornerRadius: side * 0.24)).accessibilityHidden(true)
+        .task(id: file) {
+            guard picture == nil, let file, file.isPicture else { return }
+            loaded = await Task.detached { NSImage.small(file) }.value
+        }
+    }
+
+    private var look: (back: Color, ink: Color, symbol: String) {
+        let end = (name as NSString).pathExtension.lowercased()
+        switch kind {
+        case "text": return (Color(0xF4F1E8), Color(0x3A3A3A), "textformat")
+        case "link": return (Color(0x2F7BD9), .white, "globe")
+        case "folder": return (Color(0x3E7CB8), .white, "folder")
+        case "image": return (Color(0x8E5560), .white, "photo")
+        default: break
+        }
+        switch end {
+        case "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "tiff": return (Color(0x8E5560), .white, "photo")
+        case "mov", "mp4", "mkv", "webm", "avi", "m4v", "3gp": return (Color(0x4A4F63), .white, "film")
+        case "zip", "gz", "tar", "rar", "7z", "apk", "dmg": return (Color(0x7A6A4F), .white, "doc.zipper")
+        case "pdf": return (Color(0xD9483B), .white, "doc.text")
+        default: return (Color(0x5A6072), .white, "doc")
+        }
+    }
+}
+
+struct Heading: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.dim).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18) }
+}
