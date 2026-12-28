@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -64,16 +65,21 @@ class HomeActions(
     val bars = WindowInsets.systemBars.asPaddingValues()
     // "just now" does not stay true by itself.
     val now by produceState(System.currentTimeMillis(), state.received) { while (true) { value = System.currentTimeMillis(); delay(20_000) } }
+    val moving = (listOfNotNull(state.incoming) + state.outgoing).filter { it.state != SendState.SENDING || takesLong(it.id) }
     LazyColumn(Modifier.fillMaxSize().background(Colors.back), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 20.dp)) {
         item(key = "head") { Head(state, actions.settings) }
         if (clip != null) item(key = "clip") { ClipLine(clip, state.mac, actions.sendClip) }
-        val coming = state.incoming
-        if (coming != null) item(key = "coming") { MovingRow(coming, state.mac, actions) }
-        itemsIndexed(state.outgoing, key = { _, item -> item.id }) { _, item -> MovingRow(item, state.mac, actions) }
+        itemsIndexed(moving, key = { _, item -> item.id }) { _, item -> MovingRow(item, state.mac, actions, Modifier.animateItem()) }
         item(key = "label") { Label("Received") }
         if (state.received.isEmpty()) item(key = "empty") { Empty() }
-        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0, i == state.received.lastIndex, now, actions.use) }
+        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0, i == state.received.lastIndex, now, actions.use, Modifier.animateItem()) }
     }
+}
+
+/** A row for something that is there in no time would only make the list jump. */
+@Composable private fun takesLong(id: String): Boolean = key(id) {
+    val long by produceState(false, id) { delay(500); value = true }
+    long
 }
 
 @Composable fun status(state: State) = when {
@@ -122,10 +128,10 @@ private fun why(item: Moving, mac: String?) = when {
     else -> "Didn’t send"
 }
 
-@Composable private fun MovingRow(item: Moving, mac: String?, actions: HomeActions) {
+@Composable private fun MovingRow(item: Moving, mac: String?, actions: HomeActions, modifier: Modifier) {
     val failed = item.state == SendState.FAILED
     Row(
-        Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (failed) Colors.badBack else Colors.card)
+        modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (failed) Colors.badBack else Colors.card)
             .heightIn(min = 66.dp).padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
@@ -147,7 +153,7 @@ private fun why(item: Moving, mac: String?) = when {
     }
 }
 
-@Composable private fun EntryRow(entry: Entry, first: Boolean, last: Boolean, now: Long, use: (Entry) -> String?) {
+@Composable private fun EntryRow(entry: Entry, first: Boolean, last: Boolean, now: Long, use: (Entry) -> String?, modifier: Modifier) {
     var did by remember { mutableStateOf<String?>(null) }
     // Something that just came in stands out for a moment.
     var fresh by remember { mutableStateOf(System.currentTimeMillis() - entry.time < 4000) }
@@ -157,7 +163,7 @@ private fun why(item: Moving, mac: String?) = when {
     val top = if (first) 24.dp else 5.dp
     val bottom = if (last) 24.dp else 5.dp
     Row(
-        Modifier.padding(start = 12.dp, end = 12.dp, bottom = if (last) 0.dp else 3.dp).fillMaxWidth().height(66.dp).clip(RoundedCornerShape(top, top, bottom, bottom)).background(back)
+        modifier.padding(start = 12.dp, end = 12.dp, bottom = if (last) 0.dp else 3.dp).fillMaxWidth().height(66.dp).clip(RoundedCornerShape(top, top, bottom, bottom)).background(back)
             .clickable(onClickLabel = when (entry.kind) { "text", "image" -> "Copy"; "link" -> "Open"; else -> "Show" }) { did = use(entry) }.padding(start = 14.dp, end = 18.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
