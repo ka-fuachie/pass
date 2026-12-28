@@ -2,7 +2,10 @@ import AppKit
 
 /// `--shots <folder>` takes a picture of every state of the popup, with made up things in it. For the checks.
 enum Shots {
+    private(set) static var taking = false
+
     static func take(_ model: Model, _ panel: PopupPanel, to folder: URL) {
+        taking = true
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let phone = Paired(fingerprint: "", name: "Note 20"), now = Date()
         func entry(_ kind: String, _ label: String, _ size: Int64 = 0, ago: Double, count: Int = 1, file: URL? = nil) -> Entry {

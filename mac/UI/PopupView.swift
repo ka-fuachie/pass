@@ -79,8 +79,10 @@ private struct ListView: View {
             .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
             if model.now.blocked, !model.connected { Blocked() }
             if let clip = model.clip { ClipLine(clip: clip, model: model).padding(.horizontal, 10).padding(.bottom, 8) }
-            if let coming = model.now.incoming { ComingRow(item: coming, model: model) }
-            ForEach(model.now.outgoing) { GoingRow(item: $0, model: model) }
+            if let coming = model.now.incoming { Late(id: coming.id) { ComingRow(item: coming, model: model) } }
+            ForEach(model.now.outgoing) { item in
+                if item.state == .sending { Late(id: item.id) { GoingRow(item: item, model: model) } } else { GoingRow(item: item, model: model) }
+            }
             if model.received.isEmpty { Empty() } else {
                 Heading("Received").padding(.top, 4).padding(.bottom, 5)
                 TimelineView(.periodic(from: .now, by: 20)) { time in
@@ -130,6 +132,22 @@ private struct ClipLine: View {
         }
         .padding(EdgeInsets(top: 10, leading: file ? 10 : 14, bottom: 10, trailing: 10)).frame(minHeight: 55)
         .background(.white.opacity(0.11), in: .rect(cornerRadius: 14))
+    }
+}
+
+/// Shows what is inside after half a second. A row for something that is there in no time would only make the list jump.
+private struct Late<Content: View>: View {
+    let id: String
+    @ViewBuilder let content: () -> Content
+    @State private var due = false
+
+    var body: some View {
+        Group { if due || Shots.taking { content() } else { Color.clear.frame(height: 0) } }
+            .task(id: id) {
+                due = false
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { due = true }
+            }
     }
 }
 
