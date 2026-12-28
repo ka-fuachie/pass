@@ -14,8 +14,9 @@ enum Place {
 }
 
 final class Settings: ObservableObject {
+    // All optional, so that a file from before a setting existed still opens.
     private struct Stored: Codable {
-        var openLinks = true, copyText = true, sound = false
+        var openLinks: Bool?, copyText: Bool?, sound: Bool?
         var folder: URL?
         var paired: Paired?
     }
@@ -25,9 +26,9 @@ final class Settings: ObservableObject {
 
     init() { stored = (try? JSONDecoder().decode(Stored.self, from: Data(contentsOf: Place.home.appendingPathComponent("settings.json")))) ?? Stored() }
 
-    var openLinks: Bool { get { stored.openLinks } set { objectWillChange.send(); stored.openLinks = newValue } }
-    var copyText: Bool { get { stored.copyText } set { objectWillChange.send(); stored.copyText = newValue } }
-    var sound: Bool { get { stored.sound } set { objectWillChange.send(); stored.sound = newValue } }
+    var openLinks: Bool { get { stored.openLinks ?? true } set { objectWillChange.send(); stored.openLinks = newValue } }
+    var copyText: Bool { get { stored.copyText ?? true } set { objectWillChange.send(); stored.copyText = newValue } }
+    var sound: Bool { get { stored.sound ?? false } set { objectWillChange.send(); stored.sound = newValue } }
     var paired: Paired? { get { stored.paired } set { objectWillChange.send(); stored.paired = newValue } }
 
     var folder: URL {
