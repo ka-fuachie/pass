@@ -48,6 +48,17 @@ enum Shots {
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
         guard let area = NSScreen.main?.visibleFrame else { return NSApp.terminate(nil) }
+        // With its shadow, and with something behind it for the glass to show.
+        let behind = NSWindow(contentRect: area, styleMask: .borderless, backing: .buffered, defer: false)
+        behind.contentView = NSImageView(image: NSImage(size: area.size, flipped: false) { frame in
+            NSColor.white.setFill(); frame.fill()
+            NSGradient(colors: [.systemBlue, .systemPink])?.draw(in: NSRect(x: frame.midX, y: 0, width: frame.width * 0.25, height: frame.height), angle: 90)
+            for line in 0..<40 { ("What is behind the popup " + String(line)).draw(at: NSPoint(x: frame.midX + 6, y: Double(line) * 24), withAttributes: [.font: NSFont.systemFont(ofSize: 17), .foregroundColor: NSColor.black]) }
+            return true
+        })
+        states.append(("around-light", { behind.orderFrontRegardless(); panel.orderFrontRegardless(); model.drag = .none; model.showsSettings = false; named["both"]!() }))
+        states.append(("around-dark", { NSApp.appearance = NSAppearance(named: .darkAqua) }))
+        states.append(("around-dark-bare", { panel.hasShadow = false }))
         panel.anchor = NSPoint(x: area.maxX - 240, y: area.maxY - 6)
         panel.makeKeyAndOrderFront(nil)
         var number = 0
@@ -60,7 +71,8 @@ enum Shots {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
                 let shot = Process()
                 shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-                shot.arguments = ["-x", "-o", "-l\(panel.windowNumber)", file.path]
+                let around = panel.frame.insetBy(dx: -40, dy: -40), top = NSScreen.screens[0].frame.maxY
+                shot.arguments = name.hasPrefix("around") ? ["-x", "-R\(Int(around.minX)),\(Int(top - around.maxY)),\(Int(around.width)),\(Int(around.height))", file.path] : ["-x", "-o", "-l\(panel.windowNumber)", file.path]
                 shot.terminationHandler = { _ in DispatchQueue.main.async(execute: next) }
                 try? shot.run()
             }

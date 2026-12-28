@@ -67,6 +67,11 @@ private final class DropView: NSView {
             let glass = NSGlassEffectView()
             glass.cornerRadius = PopupPanel.corner
             glass.contentView = content
+            // Without this, the shadow of the window has square corners on macOS 27.
+            wantsLayer = true
+            layer?.cornerRadius = PopupPanel.corner
+            layer?.cornerCurve = .continuous
+            layer?.masksToBounds = true
             return fill(with: glass)
         }
         #endif
