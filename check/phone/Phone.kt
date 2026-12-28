@@ -85,6 +85,9 @@ private fun press(name: String): Boolean {
     return true
 }
 
+/** Presses it until that shows what it should. Right after a restart the phone does not hear every tap. */
+private fun go(name: String, shows: String) { repeat(4) { if (find(shows) != null) return; press(name); if (sees(shows, 6)) return } }
+
 private fun type(code: String) { val keys = screen(); for (digit in code) { keys.first { node -> node.names.any { it == "$digit" } && node.y > 1000 }.let { shell("input tap ${it.x} ${it.y}") } } }
 
 /** The Mac's side, as docs/protocol.md has it. */
@@ -295,9 +298,9 @@ fun main() {
     if (again != null) mac = again
 
     shell("input keyevent WAKEUP; wm dismiss-keyguard")
-    open(); press("Settings"); press("Clear received"); press("Back")
+    open(); go("Settings", "Save files to"); press("Clear received"); press("Back")
     check("clearing the list", sees("Ready to receive"))
-    press("Settings"); press("Forget")
+    go("Settings", "Save files to"); press("Forget")
     check("forgetting goes back to scanning", sees("Scan the code on your Mac"))
     check("and hangs up", until("closed") { !mac.open })
     home()
