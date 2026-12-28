@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
 
     private fun readClip() {
         if (core.settings.paired == null || !hasWindowFocus()) return
-        thread { val now = Clip.board(this); runOnUiThread { clip = now } }
+        thread { val now = Clip.board(this, arrived = false); runOnUiThread { clip = now } }
     }
 
     private fun allowed(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

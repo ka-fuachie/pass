@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings.Global
@@ -159,6 +160,7 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         main.post {
             val clip = if (text != null) ClipData.newPlainText("From your Mac", text)
             else ClipData.newUri(context.contentResolver, "Image", share(image ?: return@post))
+            clip.description.extras = PersistableBundle().apply { putBoolean(Clip.OURS, true) }
             try { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
             catch (e: RuntimeException) { log("Could not copy: $e") } // Too long for Android to pass on.
         }

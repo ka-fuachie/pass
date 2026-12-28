@@ -42,10 +42,11 @@ class Clip(
             return Clip("files", if (sources.size == 1) sources[0].path else "${sources.size} files", sources = sources)
         }
 
-        /** Android only allows this while the app is in front, and shows a message when it does it. */
-        fun board(context: Context): Clip? {
+        /** Android only allows this while the app is in front, and shows a message when it does it. With [arrived] also what Pass put there itself. */
+        fun board(context: Context, arrived: Boolean = true): Clip? {
             val board = context.getSystemService(ClipboardManager::class.java)
             val clip = try { board.primaryClip } catch (e: SecurityException) { null } ?: return null
+            if (!arrived && clip.description.extras?.getBoolean(OURS) == true) return null
             if (clip.itemCount == 0) return null
             val uris = List(clip.itemCount) { clip.getItemAt(it).uri }.filterNotNull().filter { it.scheme == "content" }
             if (uris.isNotEmpty()) return files(context, uris, uris.size == 1 && clip.description.hasMimeType("image/*"))
@@ -54,6 +55,9 @@ class Clip(
             val secret = clip.description.extras?.getBoolean(SENSITIVE) == true
             return text(text, secret)
         }
+
+        /** Marks what came from the Mac, because nobody wants to send that back. Something else that is copied does not have it. */
+        const val OURS = "dev.fuachie.pass.arrived"
 
         /** ClipDescription.EXTRA_IS_SENSITIVE, which only has a name from Android 13. */
         private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
