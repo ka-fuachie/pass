@@ -7,7 +7,8 @@ permissions:
   contents: read
 concurrency:
   group: mac-${{ github.ref }}
-  cancel-in-progress: true
+  # Free Macs are few, so one that has started may finish.
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: macos-26
