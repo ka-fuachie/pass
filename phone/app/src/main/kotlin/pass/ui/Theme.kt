@@ -30,7 +30,6 @@ object Colors {
     val onAccent = Color(0xFF1F2D0C)
     val bad = Color(0xFFFFB4A2)
     val badBack = Color(0xFF40251F)
-    val keys = Color(0xFF1A1B19)
     val track = Color(0xFF45473F)
 }
 
