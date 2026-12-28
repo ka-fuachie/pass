@@ -326,6 +326,18 @@ fun main() {
     home()
     film.end()
 
+    // Links to a site that has its own app here. Android does not let Pass see that app.
+    film = Film("links")
+    fun front() = shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'")
+    check("a link arrives for the YouTube app", mac.text("https://www.youtube.com/watch?v=aqz-KE-bpKQ", "link") && until("notification") { "Link from MacBook" in notices() })
+    open(); press("youtube.com/watch?v=aqz-KE-bpKQ")
+    check("the row opens it", until("another app", 10) { APP !in front() }); println("   in front: " + front()); shot("link-row")
+    home()
+    shell("cmd statusbar expand-notifications"); Thread.sleep(1500); find("Link from MacBook")?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(4000)
+    check("so does its notification", APP !in front() && "launcher" !in front().lowercase()); println("   in front: " + front()); shot("link-notice")
+    shell("cmd statusbar collapse"); home()
+    film.end()
+
     // Sending.
     film = Film("sending")
     check("shared text reaches the Mac", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Pick up the parcel before 5' -n $APP/pass.ShareActivity"); mac.take()?.first == "text Pick up the parcel before 5" })
