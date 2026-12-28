@@ -45,7 +45,7 @@ Raise the number in `version.txt` on `main`. GitHub builds, signs and publishes 
 What to fix and build is in the [issues](https://github.com/ka-fuachie/pass/issues). Say which one a commit finishes, with `Fixes #12` below the message.
 
 - `ready` is clear enough to build without asking. Only the owner decides that. `next` beside it goes before the others.
-- `discuss` needs a decision or a design first, such as anything that changes how a screen looks. What there is to decide stands in the issue. Once it is decided, write the answer there and make it `ready`.
+- `discuss` needs a decision or a design first, such as anything that changes how a screen looks. What there is to decide stands in the issue. Once it is decided, write the answer in a new comment and make it `ready`. The issue itself stays as it was written.
 - One that turns out to need a choice the owner would want to make goes back to `discuss`, with the choice in a comment.
 
 `phone`, `mac` and `shared` say which app it is about.
