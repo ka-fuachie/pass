@@ -83,7 +83,7 @@ private struct ListView: View {
             ForEach(model.now.outgoing) { item in
                 if item.state == .sending { Late(id: item.id, model: model) { due in if due { GoingRow(item: item, model: model) } } } else { GoingRow(item: item, model: model) }
             }
-            Late(id: model.now.incoming?.id, model: model) { due in Received(coming: due ? model.now.incoming.flatMap { one in model.received.contains { $0.id == one.id } ? nil : one } : nil, model: model) }
+            Late(id: model.now.incoming?.id, model: model) { due in ReceivedList(coming: due ? model.now.incoming.flatMap { one in model.received.contains { $0.id == one.id } ? nil : one } : nil, model: model) }
         }
         .animation(.easeOut(duration: 0.18), value: model.now.outgoing.map(\.id))
         .animation(.easeOut(duration: 0.18), value: model.received.first?.id)
@@ -91,7 +91,7 @@ private struct ListView: View {
 }
 
 /// What arrives has its place in the list from the start, and keeps it.
-private struct Received: View {
+private struct ReceivedList: View {
     let coming: Progress?
     @ObservedObject var model: Model
 

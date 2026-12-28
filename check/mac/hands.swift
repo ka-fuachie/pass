@@ -121,10 +121,11 @@ func mouse(_ kind: CGEventType) { CGEvent(mouseEventSource: nil, mouseType: kind
 func move(_ to: CGPoint, _ steps: Int = 40) { let from = at; for i in 1...steps { at = CGPoint(x: from.x + (to.x - from.x) * Double(i) / Double(steps), y: from.y + (to.y - from.y) * Double(i) / Double(steps)); mouse(.leftMouseDragged) } }
 
 /// Up towards the menu bar, into the popup that should be open by then, and lets go.
-func carry(near: Double, x: Double, y: Double, picture: String) {
+func carry(near: Double, x: Double, y: Double, picture: String, half: String? = nil) {
     mouse(.mouseMoved); mouse(.leftMouseDown); usleep(200_000)
     move(CGPoint(x: at.x, y: at.y - 40), 10)
-    move(CGPoint(x: at.x + 60, y: near))
+    if let half { usleep(300_000); let shot = Process(); shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); shot.arguments = ["-x", half]; try? shot.run(); shot.waitUntilExit() }
+    move(CGPoint(x: at.x + (half == nil ? 60 : -60), y: near))
     usleep(900_000)
     guard let frame = popup() else { print("the popup did not open"); mouse(.leftMouseUp); usleep(500_000); exit(1) }
     move(CGPoint(x: frame.minX + x, y: frame.minY + y))
@@ -196,7 +197,7 @@ func dock() {
     Thread.detachNewThread {
         usleep(300_000)
         at = CGPoint(x: there.midX, y: there.midY)
-        carry(near: 150, x: Double(arguments[2])!, y: Double(arguments[3])!, picture: arguments[4])
+        carry(near: 150, x: Double(arguments[2])!, y: Double(arguments[3])!, picture: arguments[4], half: arguments[4].replacingOccurrences(of: ".png", with: "-half.png"))
         sleep(3)
         DispatchQueue.main.async { print("heard: \(heard), watching: \(watch != nil)"); exit(0) }
     }

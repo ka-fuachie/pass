@@ -174,12 +174,15 @@ fun main() {
         check("$name: closes again", until("closed", 8) { names().none { it == "Clipboard" || it == "Received" } })
     }
 
+    film.end()
+
     // Out of the Dock, which is where most downloads are dragged from.
     val stack = File(System.getProperty("user.home"), "Downloads/pass-from-the-dock.pdf").apply { parentFile.mkdirs(); writeBytes(ByteArray(210_000)) }
     if ("Downloads" !in run("defaults", "read", "com.apple.dock", "persistent-others").second && System.getenv("GITHUB_ACTIONS") == "true") {
         run("sh", "-c", "defaults write com.apple.dock persistent-others -array-add '<dict><key>tile-data</key><dict><key>arrangement</key><integer>2</integer><key>displayas</key><integer>0</integer><key>file-data</key><dict><key>_CFURLString</key><string>file://${stack.parent}/</string><key>_CFURLStringType</key><integer>15</integer></dict><key>file-label</key><string>Downloads</string><key>file-type</key><integer>2</integer><key>showas</key><integer>1</integer></dict><key>tile-type</key><string>directory-tile</string></dict>'; killall Dock")
         Thread.sleep(4000)
     }
+    film = Film("dock", 20)
     val (dockEnd, dockSaid) = run("/tmp/pass-hands", "dock", "pass-from-the-dock", "160", "120", File(shots, "%02d-drag-dock.png".format(++number)).path)
     println(dockSaid.lines().joinToString("\n") { "   dock: $it" })
     check("a file from the Dock opens the popup and is sent", dockEnd == 0 && phone.next()?.label == "pass-from-the-dock.pdf")

@@ -24,7 +24,7 @@ Read the [spec](https://claude.ai/artifact/HEhEZi5x5QzLUURfS3sDzY) before changi
 - Access to files that another app shares ends with the service. `ListenService` never stops itself with an id for that reason, and `Kept` copies what has to wait.
 - Without the background permission, Android stops answering while the phone is locked. This was tested on the owner's phone.
 - The time that counts the silence must go on during sleep: `elapsedRealtime` on the phone, `CLOCK_MONOTONIC_RAW` on the Mac.
-- Dragging opens the popup by looking at the drag pasteboard. Compare it with the last drag and not with the mouse going down, because the Dock is faster.
+- Dragging opens the popup by looking at the drag pasteboard. The Dock does not use that one, so `DragWatcher` also has a window that nobody sees, which macOS tells what is dragged over it. It is only there while the button is down near the top.
 - The Mac app needs the same certificate for every release, and the phone app the same key. `applicationId` and the bundle identifier never change.
 - Settings on the Mac are all optional in the file, so an older file still opens.
 
