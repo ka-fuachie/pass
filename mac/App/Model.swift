@@ -28,7 +28,7 @@ final class Model: ObservableObject {
     private var history: History!
     private let notices = Notices()
     private var lost: DispatchWorkItem?
-    private var clipCount = -1
+    private var clipCount = -1, emptyReads = 0
 
     func start() {
         let home = Place.home, settings = settings
@@ -156,9 +156,12 @@ final class Model: ObservableObject {
 
     /// Only while the popup is open, because macOS may ask about it.
     func readClip() {
-        guard NSPasteboard.general.changeCount != clipCount else { return }
-        clipCount = NSPasteboard.general.changeCount
+        let count = NSPasteboard.general.changeCount
+        if count != clipCount { emptyReads = 0 } else if clip != nil || emptyReads > 4 { return }
+        clipCount = count
         clip = Clip(.general)
+        // An app empties the clipboard before it writes to it, so nothing at first does not mean that nothing comes.
+        if clip == nil { emptyReads += 1 }
     }
 
     func sendClip() {
