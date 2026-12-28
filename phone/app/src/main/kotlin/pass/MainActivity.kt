@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         core.onScreen = true
         core.listen()
-        if (core.settings.paired != null) ListenService.start(this)
+        if (core.settings.paired != null) ListenService.start(this) else core.openPairing()
         core.changed()
         look()
         board.addPrimaryClipChangedListener(copied)
@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         board.removePrimaryClipChangedListener(copied)
         core.onScreen = false
+        if (core.settings.paired == null) core.closePairing()
         core.changed()
         super.onStop()
     }
@@ -129,7 +130,7 @@ class MainActivity : ComponentActivity() {
             else {
                 settings = false
                 if (!camera && !core.settings.askedCamera) { core.settings.askedCamera = true; askCamera.launch(Manifest.permission.CAMERA) }
-                while (true) { core.openPairing(); delay(30_000) }
+                while (true) { if (core.onScreen) core.openPairing(); delay(30_000) }
             }
         }
         LaunchedEffect(end) {
