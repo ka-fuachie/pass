@@ -274,6 +274,7 @@ fun main() {
         val id = mac.expect('O')?.json?.text("id"); mac.send('N', "id" to id, "why" to "space"); open(); sees("No space on the Mac")
     }); shot("failed")
     press("Retry"); check("trying again", mac.take()?.first == "files boarding-pass.pdf")
+    Thread.sleep(1500); shot("home")
 
     // Rows and settings.
     press("Settings"); check("settings open", sees("Save files to")); shot("settings")
