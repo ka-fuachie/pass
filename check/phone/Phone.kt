@@ -191,6 +191,8 @@ fun main() {
     press("While using the app")
     check("shows the scanner", sees("Scan the code on your Mac"))
     Thread.sleep(3000); shot("scan")
+    // The emulator has a room for a camera, with check/phone/code.png on its wall.
+    File(shots, "camera.txt").writeText(run("adb", "logcat", "-d").lines().filter { "amera" in it }.takeLast(150).joinToString("\n"))
     press("Type the code")
     check("shows the code page", sees("It’s under the QR code on your Mac."))
     var mac = dial(mine)!!
@@ -292,8 +294,8 @@ fun main() {
     check("forgetting goes back to scanning", sees("Scan the code on your Mac"))
     check("and hangs up", until("closed") { !mac.open })
     home()
-    check("a Mac cannot pair while the app is closed", try { Mac(mine).close(); false } catch (e: Exception) { true })
+    check("a Mac cannot pair while the app is closed", until("refused") { try { Mac(mine).close(); false } catch (e: Exception) { true } })
     println(if (bad == 0) "All good" else "$bad wrong")
-    File(shots, "log.txt").writeText(run("adb", "logcat", "-d", "-s", "Pass:V", "AndroidRuntime:E"))
+    File(shots, "log.txt").writeText(run("adb", "logcat", "-d", "-s", "Pass:V", "AndroidRuntime:E", "CameraX:W", "CameraManagerGlobal:I", "Camera2CameraImpl:W", "MLKit:W"))
     exitProcess(if (bad == 0) 0 else 1)
 }

@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.concurrent.thread
 import kotlinx.coroutines.delay
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
     private var explain by mutableStateOf(false)
 
     private val askCamera = registerForActivityResult(RequestPermission()) { look() }
-    private val askNotifications = registerForActivityResult(RequestPermission()) { look(); explain = !background }
+    private val askNotifications = registerForActivityResult(RequestPermission()) { look(); ListenService.start(this); explain = !background }
     private val board by lazy { getSystemService(ClipboardManager::class.java) }
     private val copied = ClipboardManager.OnPrimaryClipChangedListener { readClip() }
 
@@ -65,7 +66,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        core.onScreen = true
         core.listen()
         if (core.settings.paired != null) ListenService.start(this) else core.openPairing()
         core.changed()
@@ -75,13 +75,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         board.removePrimaryClipChangedListener(copied)
-        core.onScreen = false
         if (core.settings.paired == null) core.closePairing()
         core.changed()
         super.onStop()
     }
 
-    override fun onResume() { super.onResume(); look() }
+    override fun onResume() { super.onResume(); core.onScreen = true; look() }
+
+    override fun onPause() { core.onScreen = false; core.changed(); super.onPause() }
 
     /** Android gives the clipboard to an app only once its window is in front. */
     override fun onWindowFocusChanged(focus: Boolean) { super.onWindowFocusChanged(focus); if (focus) readClip() }
@@ -137,7 +138,7 @@ class MainActivity : ComponentActivity() {
             else {
                 settings = false
                 if (!camera && !core.settings.askedCamera) { core.settings.askedCamera = true; askCamera.launch(Manifest.permission.CAMERA) }
-                while (true) { if (core.onScreen) core.openPairing(); delay(30_000) }
+                while (true) { if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) core.openPairing(); delay(30_000) }
             }
         }
         LaunchedEffect(end) { if (end != null) scanning = false }

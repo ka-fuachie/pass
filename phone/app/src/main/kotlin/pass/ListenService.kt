@@ -23,6 +23,8 @@ class ListenService : Service() {
     // Never stopped with an id: the access to shared files that came with an intent lasts as long as the service.
     override fun onStartCommand(intent: Intent?, flags: Int, id: Int): Int {
         if (core.settings.paired == null) { stopSelf(); return START_NOT_STICKY }
+        // Shown again, because the first one is lost when notifications were not allowed yet.
+        startForeground(ID, core.notification())
         core.changed()
         return START_STICKY
     }
