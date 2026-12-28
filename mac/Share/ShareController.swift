@@ -17,8 +17,10 @@ import UniformTypeIdentifiers
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         var files: [String] = [], links: [String] = [], texts: [String] = []
         for provider in providers {
-            if let url = await load(provider, .fileURL), url.hasPrefix("file:") { files.append(URL(string: url)?.path ?? "") }
-            else if let url = await load(provider, .url) { if url.hasPrefix("file:") { files.append(URL(string: url)?.path ?? "") } else { links.append(url) } }
+            var url = await load(provider, .fileURL)
+            if url == nil { url = await load(provider, .url) }
+            if let url { if let file = path(url) { files.append(file) } else { links.append(url) } }
+            else if let file = await place(provider) { files.append(file) }
             else if let text = await load(provider, .plainText) { texts.append(text) }
         }
         // A page comes with its title as text, and only its address is wanted.
@@ -29,6 +31,20 @@ import UniformTypeIdentifiers
         address.host = "send"
         address.queryItems = items
         if let url = address.url { NSWorkspace.shared.open(url) }
+    }
+
+    /// Finder can give a file by its number on the disk, which means nothing to somebody else.
+    private func path(_ url: String) -> String? {
+        guard let url = URL(string: url), url.isFileURL else { return nil }
+        return ((url as NSURL).filePathURL ?? url).path
+    }
+
+    /// Where a file is, when only its content was offered.
+    private func place(_ provider: NSItemProvider) async -> String? {
+        guard let type = provider.registeredTypeIdentifiers.first(where: { UTType($0).map { $0.conforms(to: .data) && !$0.conforms(to: .text) && !$0.conforms(to: .url) } ?? false }) else { return nil }
+        return await withCheckedContinuation { done in
+            provider.loadInPlaceFileRepresentation(forTypeIdentifier: type) { url, there, _ in done.resume(returning: there ? url?.path : nil) }
+        }
     }
 
     private func load(_ provider: NSItemProvider, _ type: UTType) async -> String? {

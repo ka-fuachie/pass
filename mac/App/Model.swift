@@ -210,6 +210,7 @@ extension Model {
         guard url.scheme == "pass", url.host == "send", let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return }
         guard now.paired != nil || settings.paired != nil else { return open() }
         let files = items.filter { $0.name == "file" }.compactMap { $0.value.map { URL(fileURLWithPath: $0) } }
+        Log.add("The Share menu sends \(files.isEmpty ? "text" : "\(files.count) files")")
         if !files.isEmpty { send(Clip(files: files)) } else if let clip = items.first(where: { $0.name == "text" })?.value.flatMap(Clip.init(text:)) { send(clip) } else { return }
         if !connected { open() }
     }
