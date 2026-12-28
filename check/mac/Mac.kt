@@ -59,7 +59,7 @@ private class Phone : Link.Events, Outbox.Events {
     val got = LinkedBlockingQueue<Received>()
     val ends = LinkedBlockingQueue<PairingEnd>()
     val outbox = Outbox(null, this)
-    val link = Link(Identity.loadOrCreate(File(folder, "identity")), { "Note 20" }, before, Inbox({ downloads }, File(folder, "images"), true), outbox, this, { System.nanoTime() / 1_000_000 })
+    val link = Link(Identity.loadOrCreate(File(folder, "identity")), { "Note 20" }, before, Inbox({ FolderPlace { downloads } }, FolderPlace { File(folder, "images") }, true), outbox, this, { System.nanoTime() / 1_000_000 })
     init { outbox.start(); link.start() }
     override fun log(line: String) = println("   phone: $line")
     override fun changed() {}

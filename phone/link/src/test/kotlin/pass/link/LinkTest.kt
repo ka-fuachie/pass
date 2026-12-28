@@ -37,7 +37,7 @@ class LinkTest {
         val ends = LinkedBlockingQueue<PairingEnd>()
         val sent = LinkedBlockingQueue<Outgoing>()
         val outbox = Outbox(File(folder, "outbox"), this)
-        val inbox = Inbox({ downloads }, File(folder, "images"))
+        val inbox = Inbox({ FolderPlace { downloads } }, FolderPlace { File(folder, "images") })
         val link = Link(identity, { "Test phone" }, paired, inbox, outbox, this, { System.nanoTime() / 1_000_000 })
         init { phones += this; outbox.start(); link.start(0) }
         override fun log(line: String) = println("phone: $line")

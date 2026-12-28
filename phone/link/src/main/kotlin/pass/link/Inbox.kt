@@ -1,7 +1,5 @@
 package pass.link
 
-import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 
@@ -12,22 +10,18 @@ class Received(
     val kind: String,
     val label: String,
     val text: String? = null,
-    val files: List<File> = emptyList(),
+    val files: List<Saved> = emptyList(),
     val count: Int = 0,
     val size: Long = 0,
 )
 
 class Progress(val id: String, val kind: String, val label: String, val done: Long, val total: Long)
 
-/**
- * Writes what arrives. Files are written in a hidden folder next to where they will end up, and only show there
- * under their own name when all of them are complete.
- */
-class Inbox(private val downloads: () -> File, private val images: File, private val safeNames: Boolean = false) {
+/** Writes what arrives. It only shows under its own name when all of it is complete. */
+class Inbox(private val downloads: () -> Place, private val images: Place, private val safeNames: Boolean = false) {
     internal class Refused(val why: String) : IOException(why)
 
-    private class Transfer(val id: String, val kind: String, val label: String, val count: Int, val total: Long, val target: File, val half: File) {
-        val files = mutableListOf<String>()
+    private class Transfer(val id: String, val kind: String, val label: String, val count: Int, val total: Long, val half: Half) {
         var done = 0L
         var out: OutputStream? = null
         var left = 0L
@@ -37,11 +31,7 @@ class Inbox(private val downloads: () -> File, private val images: File, private
     val progress: Progress? get() = synchronized(this) { current?.let { Progress(it.id, it.kind, it.label, it.done, it.total) } }
 
     /** Removes what a crash left behind. */
-    fun tidy() {
-        (listOf(downloads(), images)).forEach { folder ->
-            folder.listFiles { file -> file.name.startsWith(HALF) }?.forEach { it.deleteRecursively() }
-        }
-    }
+    fun tidy() { downloads().tidy(); images.tidy() }
 
     @Synchronized internal fun begin(message: Message) {
         drop()
@@ -51,24 +41,16 @@ class Inbox(private val downloads: () -> File, private val images: File, private
         if (!id.matches(Regex("[A-Za-z0-9-]{1,64}")) || kind !in setOf("files", "folder", "image")) throw Refused("failed")
         val size = offer.long("size") ?: 0
         val target = if (kind == "image") images else downloads()
-        target.mkdirs()
-        if (size < 0 || target.usableSpace < size + SPARE) throw Refused("space")
-        val half = File(target, HALF + id)
-        half.deleteRecursively()
-        if (!half.mkdirs()) throw Refused("failed")
-        current = Transfer(id, kind, offer.text("name") ?: "Files", (offer.long("count") ?: 1).toInt(), size, target, half)
+        if (size < 0 || target.space < size + SPARE) throw Refused("space")
+        current = Transfer(id, kind, offer.text("name") ?: "Files", (offer.long("count") ?: 1).toInt(), size, trying { target.start(id) })
     }
 
     @Synchronized internal fun file(message: Message) {
         val transfer = current ?: return
         val path = clean(message.json.text("path") ?: "")
-        val file = File(transfer.half, path)
-        file.parentFile?.mkdirs()
-        if (message.json.text("folder") != null) { file.mkdirs(); transfer.files += path; return }
-        if (file.exists()) throw Refused("failed")
-        transfer.out = FileOutputStream(file)
+        if (message.json.text("folder") != null) { trying { transfer.half.folder(path) }; return }
+        transfer.out = trying { transfer.half.file(path) }
         transfer.left = message.json.long("size") ?: 0
-        transfer.files += path
     }
 
     @Synchronized internal fun data(message: Message) {
@@ -90,15 +72,9 @@ class Inbox(private val downloads: () -> File, private val images: File, private
     @Synchronized internal fun finish(id: String): Received? {
         val transfer = current?.takeIf { it.id == id } ?: return null
         current = null
-        // A folder arrives as paths that all start with its name. Loose files each get their own place.
-        val moved = transfer.files.map { it.substringBefore('/') }.distinct().map { name ->
-            val free = free(transfer.target, name)
-            if (!File(transfer.half, name).renameTo(free)) { transfer.half.deleteRecursively(); throw Refused("failed") }
-            free
-        }
-        transfer.half.deleteRecursively()
-        val label = if (moved.size == 1 && transfer.kind != "image") moved[0].name else transfer.label
-        return Received(transfer.id, transfer.kind, label, null, moved, transfer.count, transfer.done)
+        val saved = try { transfer.half.keep() } catch (e: IOException) { transfer.half.drop(); throw Refused("failed") }
+        val label = if (saved.size == 1 && transfer.kind != "image") saved[0].name else transfer.label
+        return Received(transfer.id, transfer.kind, label, null, saved, transfer.count, transfer.done)
     }
 
     /** Forgets what is on its way. Returns its id, to tell the sender. */
@@ -106,7 +82,7 @@ class Inbox(private val downloads: () -> File, private val images: File, private
         val transfer = current ?: return null
         current = null
         try { transfer.out?.close() } catch (e: IOException) { /* It is deleted anyway. */ }
-        transfer.half.deleteRecursively()
+        transfer.half.drop()
         return transfer.id
     }
 
@@ -116,17 +92,7 @@ class Inbox(private val downloads: () -> File, private val images: File, private
         return if (safeNames) parts.joinToString("/") { it.replace(Regex("[\\\\:*?\"<>|\u0001-\u001f]"), "_") } else path
     }
 
-    companion object {
-        private const val HALF = ".pass-"
-        private const val SPARE = 20_000_000L
+    private fun <T> trying(what: () -> T): T = try { what() } catch (e: Refused) { throw e } catch (e: IOException) { throw Refused("failed") }
 
-        /** "demo.mov", then "demo (1).mov", like a browser does. */
-        fun free(folder: File, name: String): File {
-            val first = File(folder, name)
-            if (!first.exists()) return first
-            val dot = if (File(folder, name).isDirectory) -1 else name.lastIndexOf('.')
-            val (stem, end) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
-            return generateSequence(1) { it + 1 }.map { File(folder, "$stem ($it)$end") }.first { !it.exists() }
-        }
-    }
+    private companion object { const val SPARE = 20_000_000L }
 }

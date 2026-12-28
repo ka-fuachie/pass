@@ -14,7 +14,7 @@ private class Phone(val folder: File) : Link.Events, Outbox.Events {
     private val pairFile = File(folder, "paired")
     val link = Link(Identity.loadOrCreate(File(folder, "identity")), { "Test phone" },
         if (pairFile.exists()) pairFile.readLines().let { Paired(it[0], it[1]) } else null,
-        Inbox({ downloads }, File(folder, "images"), true), outbox, this, { System.nanoTime() / 1_000_000 })
+        Inbox({ FolderPlace { downloads } }, FolderPlace { File(folder, "images") }, true), outbox, this, { System.nanoTime() / 1_000_000 })
     init { outbox.start(); link.start() }
     override fun log(line: String) = println("   phone: $line")
     override fun changed() {}
