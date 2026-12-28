@@ -40,8 +40,25 @@ final class App: NSObject, NSApplicationDelegate {
             }
         }
         drags.begin()
+        offerSharing()
         // Somebody who starts it for the first time has nothing to look for in the menu bar yet.
         if model.settings.paired == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.show() } }
+    }
+
+    /// macOS leaves new entries of the Share menu off until somebody turns them on.
+    private func offerSharing() {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "", store = UserDefaults.standard
+        guard let share = Bundle.main.builtInPlugInsURL?.appendingPathComponent("PassShare.appex"), store.string(forKey: "offeredSharing") != version + share.path else { return }
+        store.set(version + share.path, forKey: "offeredSharing")
+        DispatchQueue.global().async {
+            for arguments in [["-a", share.path], ["-e", "use", "-i", "dev.fuachie.pass.share"]] {
+                let tool = Process()
+                tool.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
+                tool.arguments = arguments
+                try? tool.run()
+                tool.waitUntilExit()
+            }
+        }
     }
 
     /// Starting it again shows it, because the icon can be hidden behind the notch.
