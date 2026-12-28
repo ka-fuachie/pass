@@ -254,10 +254,11 @@ fun main() {
     val media = shell("content query --uri content://media/external/downloads --projection _id --where \"_display_name='boarding-pass.pdf'\"").substringAfter("_id=", "").takeWhile { it.isDigit() }
     check("Android knows the saved file", media.isNotEmpty())
     check("a shared file reaches the Mac", run { shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"); mac.take()?.let { it.first == "files boarding-pass.pdf" && it.second.contentEquals(pdf) } == true })
-    shell("cmd statusbar add-tile $APP/pass.SendTile"); Thread.sleep(1000)
+    // Only a few tiles, so that all of them are on the first page.
+    shell("settings put secure sysui_qs_tiles 'custom($APP/pass.SendTile),internet,bt,flashlight'"); Thread.sleep(3000)
     shell("cmd statusbar expand-settings"); sees("Send clipboard"); Thread.sleep(1500); shot("tile")
     check("the quick settings tile sends the clipboard", run { press("Send clipboard"); mac.take()?.first == "text git rebase -i HEAD~3" })
-    Thread.sleep(300); shot("tile-sent")
+    Thread.sleep(300); shot("tile-sent"); shell("cmd statusbar collapse"); Thread.sleep(700)
     open()
     check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text git rebase -i HEAD~3" })
 
