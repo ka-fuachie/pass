@@ -6,8 +6,10 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,8 +63,8 @@ private fun look(kind: String, name: String): Look {
 
 private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "bmp")
 
-/** The coloured square before a name, or the picture itself. */
-@Composable fun Tile(kind: String, name: String, size: Dp, file: String? = null, source: Source? = null) {
+/** The coloured square before a name, or the picture itself. [way] is a small arrow on its corner. */
+@Composable fun Tile(kind: String, name: String, size: Dp, file: String? = null, source: Source? = null, way: ImageVector? = null) {
     val context = LocalContext.current
     val picture by produceState<Bitmap?>(null, file, source) {
         if (kind != "image" && name.substringAfterLast('.', "").lowercase() !in pictures) return@produceState
@@ -81,10 +83,15 @@ private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif"
         }
     }
     val look = look(kind, name)
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * .24f)).background(Color(look.back)), Alignment.Center) {
-        val shown = picture
-        if (shown != null) Image(shown.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        else Icon(look.icon, null, Modifier.size(size * .48f), Color(look.ink))
+    Box {
+        Box(Modifier.size(size).clip(RoundedCornerShape(size * .24f)).background(Color(look.back)), Alignment.Center) {
+            val shown = picture
+            if (shown != null) Image(shown.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            else Icon(look.icon, null, Modifier.size(size * .48f), Color(look.ink))
+        }
+        if (way != null) Box(Modifier.align(Alignment.BottomEnd).offset(7.dp, 6.dp).size(23.dp).clip(CircleShape).background(Colors.card).padding(2.dp).clip(CircleShape).background(Colors.accent), Alignment.Center) {
+            Icon(way, null, Modifier.size(12.dp), Colors.onAccent)
+        }
     }
 }
 

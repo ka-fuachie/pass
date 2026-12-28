@@ -23,6 +23,8 @@ object Icons {
     val Check by lazy { icon("M20 6 9 17l-5-5") }
     val Clipboard by lazy { icon("M12 14h8M16 4h2a2 2 0 0 1 2 2v2.37M17 17l3-3-3-3M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z") }
     val Send by lazy { icon("M5 12h14M12 5l7 7-7 7") }
+    val Up by lazy { icon("M12 19V5M6 11l6-6 6 6", 3.2f) }
+    val Down by lazy { icon("M12 5v14M6 13l6 6 6-6", 3.2f) }
     val Settings by lazy { icon("M14 17H5M19 7h-9M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM4 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z") }
     val Phone by lazy { icon("M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2zM12 18h.01") }
     val Laptop by lazy { icon("M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2zM20.054 15.987H3.946") }
