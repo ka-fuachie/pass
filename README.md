@@ -2,6 +2,16 @@
 
 Sends text, links, files, folders and copied images between one Mac and one Android phone, over the network they share. It works best on the phone's own hotspot. Nothing goes through a server, and nothing is sent unless you send it.
 
+<p align="center">
+  <img src="docs/pictures/mac-list.png" width="300" alt="The popup on the Mac, with what is copied and what was received">
+  <img src="docs/pictures/mac-drop.png" width="300" alt="A file dragged over the popup, ready to drop">
+</p>
+<p align="center">
+  <img src="docs/pictures/phone-list.png" width="240" alt="The main screen on the phone">
+  <img src="docs/pictures/phone-code.png" width="240" alt="Typing the code to pair">
+  <img src="docs/pictures/phone-settings.png" width="240" alt="The settings on the phone">
+</p>
+
 ## Install
 
 **Phone**, Android 11 or later: open [the newest release](https://github.com/ka-fuachie/pass/releases/latest) on the phone and install `pass-phone.apk`.
@@ -15,6 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/ka-fuachie/pass/main/release/instal
 It is signed, but not by Apple, which costs money. That is why a copy downloaded with a browser does not open, and this one does.
 
 Then click Pass in the menu bar, open Pass on the phone, and scan the code or type its four digits.
+
+<p align="center"><img src="docs/pictures/mac-pair.png" width="300" alt="The code to pair with, on the Mac"></p>
 
 ## Use
 
