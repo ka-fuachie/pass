@@ -158,10 +158,12 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         val out = outbox.items().map { Moving(it.id, it.kind, it.label, it.state, it.why, it.done, it.total, it.sources.size) }
         val coming = inbox.progress?.let { Moving(it.id, it.kind, it.label, SendState.SENDING, "", it.done, it.total, 0) }
         val before = flow.value
-        flow.value = State(link.paired?.name, connected || showsLost != null || before.connected, if (connected) over() else before.over, coming, out, history.entries, link.met)
+        // Pairing goes over the connection that stays, which only counts a moment later.
+        val justPaired = before.mac == null && link.paired != null
+        flow.value = State(link.paired?.name, connected || showsLost != null || before.connected || justPaired, if (connected) over() else before.over, coming, out, history.entries, link.met)
         // A short gap is not worth showing.
         if (connected) { showsLost?.let(main::removeCallbacks); showsLost = null }
-        else if (before.connected && showsLost == null) {
+        else if ((before.connected || justPaired) && showsLost == null) {
             showsLost = Runnable { showsLost = null; if (!link.connected) { flow.value = flow.value.copy(connected = false); notices.connection(flow.value) } }.also { main.postDelayed(it, 5000) }
         }
         val moving = coming != null || out.any { it.state == SendState.SENDING }
