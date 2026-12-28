@@ -12,6 +12,8 @@ final class Model: ObservableObject {
     @Published var clip: Clip?
     @Published var drag = Drag.none
     @Published var showsSettings = false
+    /// When each thing that moves began to.
+    private(set) var began: [String: Date] = [:]
     /// Just arrived, so it stands out.
     @Published private(set) var fresh: String?
     /// The send button was just used.
@@ -74,6 +76,8 @@ final class Model: ObservableObject {
     }
 
     private func show(_ next: Link.Now) {
+        let moving = next.outgoing.filter { $0.state == .sending }.map(\.id) + (next.incoming.map { [$0.id] } ?? [])
+        began = Dictionary(moving.map { ($0, began[$0] ?? Date()) }, uniquingKeysWith: { first, _ in first })
         now = next
         if next.connected || next.paired == nil {
             lost?.cancel()

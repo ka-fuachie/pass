@@ -79,9 +79,9 @@ private struct ListView: View {
             .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
             if model.now.blocked, !model.connected { Blocked() }
             if let clip = model.clip { ClipLine(clip: clip, model: model).padding(.horizontal, 10).padding(.bottom, 8) }
-            if let coming = model.now.incoming { Late(id: coming.id) { ComingRow(item: coming, model: model) } }
+            if let coming = model.now.incoming { Late(id: coming.id, model: model) { due in if due { ComingRow(item: coming, model: model) } } }
             ForEach(model.now.outgoing) { item in
-                if item.state == .sending { Late(id: item.id) { GoingRow(item: item, model: model) } } else { GoingRow(item: item, model: model) }
+                if item.state == .sending { Late(id: item.id, model: model) { due in if due { GoingRow(item: item, model: model) } } } else { GoingRow(item: item, model: model) }
             }
             if model.received.isEmpty { Empty() } else {
                 Heading("Received").padding(.top, 4).padding(.bottom, 5)
@@ -135,18 +135,20 @@ private struct ClipLine: View {
     }
 }
 
-/// Shows what is inside after half a second. A row for something that is there in no time would only make the list jump.
+/// Says whether something has been moving for half a second. A row for what is there in no time would only make the list jump.
+/// It counts from when it began, and not from when it is first shown here.
 private struct Late<Content: View>: View {
-    let id: String
-    @ViewBuilder let content: () -> Content
-    @State private var due = false
+    let id: String?
+    @ObservedObject var model: Model
+    @ViewBuilder let content: (_ due: Bool) -> Content
+    @State private var seen: String?
 
     var body: some View {
-        Group { if due || Shots.taking { content() } else { Color.clear.frame(height: 0) } }
+        let left = id.flatMap { model.began[$0] }.map { 0.5 + $0.timeIntervalSinceNow } ?? 0
+        content(id != nil && (seen == id || left <= 0 || Shots.taking))
             .task(id: id) {
-                due = false
-                try? await Task.sleep(for: .milliseconds(500))
-                if !Task.isCancelled { due = true }
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                if !Task.isCancelled { seen = id }
             }
     }
 }
