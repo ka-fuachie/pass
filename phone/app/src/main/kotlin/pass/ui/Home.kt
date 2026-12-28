@@ -88,7 +88,7 @@ class HomeActions(
     else -> "Connected over ${state.over}"
 }
 
-@Composable private fun Head(state: State, onSettings: () -> Unit) = Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable private fun Head(state: State, onSettings: () -> Unit) = Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 24.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(state.mac ?: "Mac", style = MaterialTheme.typography.headlineLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(status(state), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (state.connected) Colors.dim else Colors.bad)
