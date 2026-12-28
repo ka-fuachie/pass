@@ -48,7 +48,9 @@ data class State(
     val met: Boolean = false,
 )
 
-data class Moving(val id: String, val kind: String, val label: String, val state: SendState, val why: String, val done: Long, val total: Long, val count: Int) {
+data class Moving(val id: String, val kind: String, val label: String, val state: SendState, val why: String, val done: Long, val total: Long, val count: Int,
+    /** When it began to move, on the clock that goes on during sleep. */
+    val since: Long) {
     val part get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
 }
 
@@ -81,6 +83,7 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     /** Sent from another app or the tile, which want to hear when it is done. */
     private val announced = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private var showsLost: Runnable? = null
+    private val began = mutableMapOf<String, Long>()
     private var listening = false
     private var announcement: NsdManager.RegistrationListener? = null
 
@@ -171,8 +174,9 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
 
     @Synchronized override fun changed() {
         val connected = link.connected
-        val out = outbox.items().map { Moving(it.id, it.kind, it.label, it.state, it.why, it.done, it.total, it.sources.size) }
-        val coming = inbox.progress?.let { Moving(it.id, it.kind, it.label, SendState.SENDING, "", it.done, it.total, 0) }
+        val out = outbox.items().map { Moving(it.id, it.kind, it.label, it.state, it.why, it.done, it.total, it.sources.size, if (it.state == SendState.SENDING) since(it.id) else 0) }
+        val coming = inbox.progress?.let { Moving(it.id, it.kind, it.label, SendState.SENDING, "", it.done, it.total, 0, since(it.id)) }
+        began.keys.retainAll((out.filter { it.state == SendState.SENDING } + listOfNotNull(coming)).map { it.id }.toSet())
         val before = flow.value
         // Pairing goes over the connection that stays, which only counts a moment later.
         val justPaired = before.mac == null && link.paired != null
@@ -187,6 +191,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         notices.connection(flow.value)
         notices.moving(if (onScreen) null else coming ?: out.find { it.state == SendState.SENDING && it.total > 0 }, coming != null)
     }
+
+    private fun since(id: String) = began.getOrPut(id, SystemClock::elapsedRealtime)
 
     private fun over(): String {
         val mine = link.address ?: return ""

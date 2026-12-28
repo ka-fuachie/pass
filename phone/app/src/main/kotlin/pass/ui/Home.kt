@@ -1,5 +1,6 @@
 package pass.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -65,7 +66,7 @@ class HomeActions(
     val bars = WindowInsets.systemBars.asPaddingValues()
     // "just now" does not stay true by itself.
     val now by produceState(System.currentTimeMillis(), state.received) { while (true) { value = System.currentTimeMillis(); delay(20_000) } }
-    val moving = (listOfNotNull(state.incoming) + state.outgoing).filter { it.state != SendState.SENDING || takesLong(it.id) }
+    val moving = (listOfNotNull(state.incoming) + state.outgoing).filter { it.state != SendState.SENDING || takesLong(it) }
     LazyColumn(Modifier.fillMaxSize().background(Colors.back), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 20.dp)) {
         item(key = "head") { Head(state, actions.settings) }
         if (clip != null) item(key = "clip") { ClipLine(clip, state.mac, actions.sendClip) }
@@ -76,9 +77,10 @@ class HomeActions(
     }
 }
 
-/** A row for something that is there in no time would only make the list jump. */
-@Composable private fun takesLong(id: String): Boolean = key(id) {
-    val long by produceState(false, id) { delay(500); value = true }
+/** A row for something that is there in no time would only make the list jump. It counts from when it began, and not from when it is first seen here. */
+@Composable private fun takesLong(item: Moving): Boolean = key(item.id) {
+    val left = 500 - (SystemClock.elapsedRealtime() - item.since)
+    val long by produceState(left <= 0, item.id) { if (left > 0) delay(left); value = true }
     long
 }
 
