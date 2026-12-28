@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: macos-26
+    # What the owner has, and the one that is free the soonest.
+    runs-on: xcode-27
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
@@ -19,6 +20,11 @@ jobs:
       - run: ditto -c -k --keepParent mac/out/Pass.app pass-mac.zip
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: pass-mac.zip }
+      # Signs a copy the way a release is, with a key for this once.
+      - run: |
+          check/throwaway-key.sh /tmp/key
+          SIGNING_KEY=$(base64 -i /tmp/key/pass.p12) SIGNING_PASSWORD=$(cat /tmp/key/password.txt) mac/sign.sh
+          mac/sign.sh
       # Every state of the popup. The pictures go to the branch screens-mac.
       - run: mac/out/Pass.app/Contents/MacOS/Pass --shots shots
         timeout-minutes: 3
