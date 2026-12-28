@@ -119,6 +119,7 @@ fun main() {
     press("Pass, ")
     val places = listOf(Triple(movie.path, 160 to 60, "drag-top"), Triple("image", 160 to 90, "drag-over-clipboard"), Triple(File(home, "cv.pdf").apply { writeBytes(ByteArray(184_000)) }.path, 40 to 280, "drag-over-list"), Triple("https://gitmoji.dev/", 280 to 150, "drag-link"))
     for ((what, at, name) in places) {
+        phone.downloads.deleteRecursively() // Or it would be called demo (1).mov.
         val (end, said) = run("/tmp/pass-hands", "drag", what, "${at.first}", "${at.second}", File(shots, "%02d-%s.png".format(++number, name)).path)
         val got = phone.next()
         val good = when (name) { "drag-top" -> got?.label == "demo.mov"; "drag-over-clipboard" -> got?.label == "from the web.png"; "drag-over-list" -> got?.label == "cv.pdf"; else -> got?.text == "https://gitmoji.dev/" }
@@ -129,9 +130,9 @@ fun main() {
 
     // The Share menu.
     println("   " + run("pluginkit", "-m", "-v", "-i", "dev.fuachie.pass.share").second)
+    phone.downloads.deleteRecursively()
     val file = hands("share", movie.path)
     check("a file from the Share menu", phone.next(20)?.label == "demo.mov"); println("   " + file.second)
-    println(run("sh", "-c", "log show --last 1m --style compact --predicate 'process == \"PassShare\"' 2>/dev/null | tail -15").second.lines().joinToString("\n") { "   share: $it" })
     val page = hands("share", "https://example.com/page")
     check("a page from the Share menu", phone.next(20)?.text == "https://example.com/page"); println("   " + page.second)
 
