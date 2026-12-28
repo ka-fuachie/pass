@@ -1,10 +1,10 @@
 name: mac
 on:
   push:
-    paths: ["mac/**", "check/**", "phone/link/**", "version.txt", ".github/workflows/mac.yml"]
+    paths: ["mac/**", "check/both/**", "check/mac/**", "phone/link/**", "version.txt", ".github/workflows/mac.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: mac-${{ github.ref }}
   # Free Macs are few, so one that has started may finish.
@@ -15,7 +15,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+      - run: mac/build.sh
+      - run: ditto -c -k --keepParent mac/out/Pass.app pass-mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: pass-mac.zip }
+      # Every state of the popup. The pictures go to the branch screens-mac.
+      - run: mac/out/Pass.app/Contents/MacOS/Pass --shots shots
+        timeout-minutes: 3
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
       - run: check/both/run.sh
+      - if: always()
+        run: check/pictures.sh screens-mac

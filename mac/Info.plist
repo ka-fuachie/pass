@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>dev.fuachie.pass</string>
+    <key>CFBundleName</key><string>Pass</string>
+    <key>CFBundleExecutable</key><string>Pass</string>
+    <key>CFBundleIconFile</key><string>icon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0</string>
+    <key>CFBundleVersion</key><string>0</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSLocalNetworkUsageDescription</key><string>To find your phone and send things to it.</string>
+    <key>NSBonjourServices</key><array><string>_pass._tcp</string></array>
+    <key>NSDownloadsFolderUsageDescription</key><string>To save what your phone sends.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>To send the files you pick there.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>To send the files you pick there.</string>
+    <key>CFBundleURLTypes</key><array><dict>
+        <key>CFBundleURLName</key><string>dev.fuachie.pass.send</string>
+        <key>CFBundleURLSchemes</key><array><string>pass</string></array>
+    </dict></array>
+</dict>
+</plist>
