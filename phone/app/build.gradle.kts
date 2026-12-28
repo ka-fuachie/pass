@@ -26,6 +26,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The check uses the same app as a release, only signed with a throwaway key.
+            if (hasProperty("tryout")) signingConfig = signingConfigs.getByName("debug")
         }
     }
     buildFeatures { compose = true }

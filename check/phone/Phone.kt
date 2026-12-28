@@ -18,7 +18,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * Uses the app on an Android emulator the way a person does, with a pretend Mac on the other end, and takes pictures.
- * Things are pressed by the name a screen reader says. Run it with check/phone/run.sh.
+ * Things are pressed by the name a screen reader says. Run it with check/phone/run.sh, after
+ * phone/gradlew -p phone -Pabi=x86_64 -Ptryout :app:assembleRelease
  */
 
 private const val APP = "dev.fuachie.pass"
@@ -178,7 +179,7 @@ private fun home() { shell("input keyevent HOME"); Thread.sleep(800) }
 private fun open() { shell("am start -n $APP/pass.MainActivity"); Thread.sleep(1200) }
 
 fun main() {
-    val apk = "phone/app/build/outputs/apk/debug/app-debug.apk"
+    val apk = "phone/app/build/outputs/apk/release/app-release.apk"
     println(run("adb", "install", "-r", apk, seconds = 180))
     run("adb", "root"); run("adb", "wait-for-device")
     run("adb", "forward", "tcp:${Wire.PORT}", "tcp:${Wire.PORT}")
