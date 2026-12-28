@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import pass.link.FolderPlace
 import pass.link.Identity
 import pass.link.Inbox
 import pass.link.Link
@@ -30,6 +31,7 @@ import pass.link.Outbox
 import pass.link.Outgoing
 import pass.link.Paired
 import pass.link.PairingEnd
+import pass.link.Place
 import pass.link.Received
 import pass.link.SendState
 
@@ -55,7 +57,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     val settings = Settings(context)
     private val history = History(File(context.filesDir, "received.json"))
     private val images = File(context.filesDir, "images")
-    private val inbox = Inbox({ Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }, images, safeNames = true)
+    private val downloads = FolderPlace { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }
+    private val inbox = Inbox(::place, FolderPlace { images }, safeNames = true)
     private val outbox = Outbox(File(context.filesDir, "outbox.json"), this)
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
@@ -82,7 +85,20 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     private var announcement: NsdManager.RegistrationListener? = null
 
     init {
-        work.execute { inbox.tidy(); outbox.start() }
+        work.execute {
+            downloads.tidy(); FolderPlace { images }.tidy()
+            settings.folder?.let { TreePlace(context, it, settings).tidy() }
+            outbox.start()
+        }
+    }
+
+    /** The folder that was chosen, or Downloads when there is none or it is gone. */
+    private fun place(): Place {
+        val chosen = TreePlace(context, settings.folder ?: return downloads, settings)
+        if (chosen.works) return chosen
+        log("The chosen folder is gone")
+        settings.folder = null
+        return downloads
     }
 
     private fun name(): String = Global.getString(context.contentResolver, Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
@@ -134,7 +150,7 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     fun clearReceived() = work.execute { history.clear(); changed() }
 
     /** Puts a row of the list on the clipboard. */
-    fun copy(entry: Entry) = copy(entry.text, entry.files.firstOrNull())
+    fun copy(entry: Entry) = copy(entry.text, entry.files.firstOrNull()?.let(::File))
 
     private fun copy(text: String?, image: File?) {
         main.post {
@@ -183,8 +199,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         history.add(item)
         when (item.kind) {
             "text" -> if (settings.copyText) copy(item.text, null)
-            "image" -> copy(null, item.files.first())
-            "files", "folder" -> MediaScannerConnection.scanFile(context, item.files.flatMap { it.walk().filter(File::isFile).take(1000).map(File::getPath) }.toTypedArray(), null, null)
+            "image" -> copy(null, File(item.files.first().where))
+            "files", "folder" -> MediaScannerConnection.scanFile(context, item.files.filter { Where.isPath(it.where) }.flatMap { File(it.where).walk().filter(File::isFile).take(1000).map(File::getPath) }.toTypedArray(), null, null)
         }
         if (!onScreen) notices.arrived(history.entries.first(), link.paired?.name ?: "your Mac", settings.copyText, settings.vibrate)
     }

@@ -13,7 +13,8 @@ data class Entry(
     val kind: String,
     val label: String,
     val text: String?,
-    val files: List<File>,
+    /** Paths, or addresses that start with content: */
+    val files: List<String>,
     val count: Int,
     val size: Long,
     val time: Long,
@@ -25,7 +26,7 @@ class History(private val file: File) {
         private set
 
     @Synchronized fun add(item: Received) {
-        val entry = Entry(item.id, item.kind, if (item.kind == "link") short(item.label) else brief(item.label), item.text, item.files, item.count, item.size, System.currentTimeMillis())
+        val entry = Entry(item.id, item.kind, if (item.kind == "link") short(item.label) else brief(item.label), item.text, item.files.map { it.where }, item.count, item.size, System.currentTimeMillis())
         keep(listOf(entry) + entries)
     }
 
@@ -34,7 +35,7 @@ class History(private val file: File) {
     private fun keep(next: List<Entry>) {
         val dropped = entries.filter { old -> next.take(MOST).none { it.id == old.id } } + next.drop(MOST)
         // A copied image has no other home than this list. Files in Downloads stay.
-        dropped.filter { it.kind == "image" }.forEach { entry -> entry.files.forEach { it.delete() } }
+        dropped.filter { it.kind == "image" }.forEach { entry -> entry.files.forEach { File(it).delete() } }
         entries = next.take(MOST)
         save()
     }
@@ -42,7 +43,7 @@ class History(private val file: File) {
     private fun save() {
         val list = JSONArray(entries.map { entry ->
             JSONObject().put("id", entry.id).put("kind", entry.kind).put("label", entry.label).put("text", entry.text)
-                .put("files", JSONArray(entry.files.map { it.path })).put("count", entry.count).put("size", entry.size).put("time", entry.time)
+                .put("files", JSONArray(entry.files)).put("count", entry.count).put("size", entry.size).put("time", entry.time)
         })
         val half = File(file.path + ".new")
         try { half.writeText(list.toString()); half.renameTo(file) } catch (e: IOException) { /* Full. It is still in memory. */ }
@@ -53,7 +54,7 @@ class History(private val file: File) {
         List(list.length()) { list.getJSONObject(it) }.map { o ->
             val files = o.getJSONArray("files")
             Entry(o.getString("id"), o.getString("kind"), o.getString("label"), if (o.has("text")) o.getString("text") else null,
-                List(files.length()) { File(files.getString(it)) }, o.getInt("count"), o.getLong("size"), o.getLong("time"))
+                List(files.length()) { files.getString(it) }, o.getInt("count"), o.getLong("size"), o.getLong("time"))
         }
     } catch (e: Exception) { emptyList() }
 

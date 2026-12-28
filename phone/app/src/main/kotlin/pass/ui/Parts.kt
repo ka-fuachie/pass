@@ -2,6 +2,7 @@ package pass.ui
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pass.Entry
+import pass.Where
 import pass.link.Source
 import pass.size
 
@@ -60,14 +62,14 @@ private fun look(kind: String, name: String): Look {
 private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "bmp")
 
 /** The coloured square before a name, or the picture itself. */
-@Composable fun Tile(kind: String, name: String, size: Dp, file: File? = null, source: Source? = null) {
+@Composable fun Tile(kind: String, name: String, size: Dp, file: String? = null, source: Source? = null) {
     val context = LocalContext.current
     val picture by produceState<Bitmap?>(null, file, source) {
         if (kind != "image" && name.substringAfterLast('.', "").lowercase() !in pictures) return@produceState
         value = withContext(Dispatchers.IO) {
             try {
                 val from = when {
-                    file != null -> ImageDecoder.createSource(file)
+                    file != null -> if (Where.isPath(file)) ImageDecoder.createSource(File(file)) else ImageDecoder.createSource(context.contentResolver, Uri.parse(file))
                     source is pass.UriSource -> ImageDecoder.createSource(context.contentResolver, source.uri)
                     else -> return@withContext null
                 }
