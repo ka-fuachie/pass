@@ -96,6 +96,7 @@ import pass.link.PairingEnd
 @Composable fun Scan(camera: Boolean, problem: String?, busy: Boolean, onAllow: () -> Unit, onScanned: (ByteArray) -> Unit, onType: () -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0B))) {
     if (camera) Camera(onScanned)
     val top = 142
+    val line = if (busy) Colors.accent else Color.White
     Canvas(Modifier.fillMaxSize()) {
         val side = 272.dp.toPx(); val inset = 14.dp.toPx(); val left = (size.width - side) / 2; val y = top.dp.toPx()
         val hole = Rect(Offset(left + inset, y + inset), Size(side - 2 * inset, side - 2 * inset))
@@ -108,7 +109,7 @@ import pass.link.PairingEnd
             moveTo(70f, 270f); lineTo(44f, 270f); quadCircle(44f, 270f, 2f, 228f, false); lineTo(2f, 202f)
             transform(androidx.compose.ui.graphics.Matrix().apply { translate(left, y); scale(u, u) })
         }
-        drawPath(corners, if (busy) Colors.accent else Color.White, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(corners, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height((top + 272 + 30).dp))
@@ -211,7 +212,7 @@ private fun Path.quadCircle(x1: Float, y1: Float, x2: Float, y2: Float, alongY: 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         repeat(Pairing.DIGITS) { i ->
                             val here = !wrong && !waiting && i == code.length
-                            Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(20.dp)).background(if (wrong) Color(0xFF2E201C) else Colors.high)
+                            Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(20.dp)).background(if (wrong) Colors.badBack else Colors.high)
                                 .border(2.dp, if (wrong) Colors.bad else if (here) Colors.accent else Color.Transparent, RoundedCornerShape(20.dp)), Alignment.Center) {
                                 if (i < code.length) Text(code[i].toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize * 1.13f))
                                 else if (here) Caret()

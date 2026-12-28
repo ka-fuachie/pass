@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -183,7 +182,7 @@ private fun why(item: Moving, mac: String?) = when {
     var fresh by remember { mutableStateOf(System.currentTimeMillis() - entry.time < 4000) }
     LaunchedEffect(did) { if (did != null) { delay(1500); did = null } }
     LaunchedEffect(Unit) { if (fresh) { delay(5000); fresh = false } }
-    val back by animateColorAsState(if (fresh) Color(0xFF34372F) else Colors.card, label = "fresh")
+    val back by animateColorAsState(if (fresh) Colors.fresh else Colors.card, label = "fresh")
     val top = if (first) 24.dp else 5.dp
     val bottom = if (last) 24.dp else 5.dp
     Row(

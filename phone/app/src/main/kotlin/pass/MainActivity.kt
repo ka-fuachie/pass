@@ -27,10 +27,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        enableEdgeToEdge(SystemBarStyle.auto(0, 0), SystemBarStyle.auto(0, 0))
         setContent { PassTheme { Screens() } }
     }
 
@@ -174,14 +176,18 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(end) { if (end != null) scanning = false }
         BackHandler(typing || settings) { if (typing && end == PairingEnd.TOO_MANY) core.closePairing(); typing = false; settings = false; core.openPairing() }
 
+        // The clock and the battery have to stand out from what is behind them.
+        val bars = if (isSystemInDarkTheme() || page == Page.SCAN) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)
+        DisposableEffect(page == Page.SCAN) { enableEdgeToEdge(bars, bars); onDispose { } }
+
         AnimatedContent(page, transitionSpec = {
             if (targetState > initialState) (slideInHorizontally { it / 6 } + fadeIn()) togetherWith fadeOut() else fadeIn() togetherWith (slideOutHorizontally { it / 6 } + fadeOut())
         }, label = "page") { shown ->
             when (shown) {
-                Page.SCAN -> Scan(camera, if (end == PairingEnd.WRONG_QR) "That code is not good any more. Scan the one on your Mac now." else null, scanning, {
+                Page.SCAN -> PassTheme(isLight = false) { Scan(camera, if (end == PairingEnd.WRONG_QR) "That code is not good any more. Scan the one on your Mac now." else null, scanning, {
                     if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) || !core.settings.askedCamera) askCamera.launch(Manifest.permission.CAMERA)
                     else startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }, { scanning = true; core.pairWithSecret(it) }) { core.sawPairingEnd(); typing = true }
+                }, { scanning = true; core.pairWithSecret(it) }) { core.sawPairingEnd(); typing = true } }
                 Page.CODE -> TypeCode(end, state.met, core::pairWithCode, core::sawPairingEnd) {
                     // Three wrong ones closed it, so this starts over.
                     if (end == PairingEnd.TOO_MANY) core.closePairing() else core.sawPairingEnd()
