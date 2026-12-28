@@ -65,7 +65,7 @@ private fun screen(): List<Node> {
     return emptyList()
 }
 
-private fun find(name: String) = screen().firstOrNull { node -> node.names.any { it == name } }
+private fun find(name: String) = screen().let { all -> all.firstOrNull { node -> node.names.any { it == name } } ?: all.firstOrNull { node -> node.names.any { it.startsWith("$name,") } } }
 
 private fun until(what: String, seconds: Int = 15, test: () -> Boolean): Boolean {
     val end = System.nanoTime() + seconds * 1_000_000_000L
@@ -255,8 +255,9 @@ fun main() {
     check("Android knows the saved file", media.isNotEmpty())
     check("a shared file reaches the Mac", run { shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"); mac.take()?.let { it.first == "files boarding-pass.pdf" && it.second.contentEquals(pdf) } == true })
     shell("cmd statusbar add-tile $APP/pass.SendTile"); Thread.sleep(1000)
-    check("the quick settings tile sends the clipboard", run { shell("cmd statusbar click-tile $APP/pass.SendTile"); mac.take()?.first == "text git rebase -i HEAD~3" })
-    Thread.sleep(300); shot("tile-sent"); shell("cmd statusbar expand-settings"); Thread.sleep(1500); shot("tile"); shell("cmd statusbar collapse"); Thread.sleep(700)
+    shell("cmd statusbar expand-settings"); sees("Send clipboard"); Thread.sleep(1500); shot("tile")
+    check("the quick settings tile sends the clipboard", run { press("Send clipboard"); mac.take()?.first == "text git rebase -i HEAD~3" })
+    Thread.sleep(300); shot("tile-sent")
     open()
     check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text git rebase -i HEAD~3" })
 
