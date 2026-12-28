@@ -20,6 +20,7 @@ Read the [spec](https://claude.ai/artifact/HEhEZi5x5QzLUURfS3sDzY) before changi
 - A chosen folder on the phone can only be written through the access Android's picker gave. `Place` is what both kinds of folder have in common, and `Saved.where` is a path or an address.
 - Colours on both apps come in two sets, light and dark. A colour written into a view is wrong in one of them.
 - Android only gives the clipboard to a window in front. That is why the tile opens an activity without a look.
+- Android hides most other apps from Pass, so `resolveActivity` says that nothing can open a link when it belongs to one of them. Start it and catch the failure.
 - Access to files that another app shares ends with the service. `ListenService` never stops itself with an id for that reason, and `Kept` copies what has to wait.
 - Without the background permission, Android stops answering while the phone is locked. This was tested on the owner's phone.
 - The time that counts the silence must go on during sleep: `elapsedRealtime` on the phone, `CLOCK_MONOTONIC_RAW` on the Mac.
