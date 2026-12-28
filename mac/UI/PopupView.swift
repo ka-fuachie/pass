@@ -36,7 +36,7 @@ private struct DropHint: View {
         ZStack {
             over ? Color(red: 12 / 255, green: 38 / 255, blue: 72 / 255).opacity(0.84) : Color(red: 24 / 255, green: 27 / 255, blue: 36 / 255).opacity(0.78)
             VStack(spacing: 0) {
-                Image(systemName: "iphone.gen1").font(.system(size: 40, weight: .light)).padding(.bottom, 14)
+                PhoneMark(side: 44).padding(.bottom, 14)
                 Text("Drop to send").font(.system(size: 20, weight: .bold))
                 Text(line).foregroundStyle(Color.dim).lineLimit(1).truncationMode(.middle).padding(.top, 2).padding(.horizontal, 24)
             }
@@ -238,7 +238,7 @@ private struct EntryRow: View {
             .padding(.horizontal, 8).frame(height: 52).background(.white.opacity(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
         }
         .buttonStyle(Pressed()).onHover { hovers = $0 }
-        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel("\(verb) \(entry.label), \(entry.about(now))")
+        .accessibilityLabel("\(verb) \(entry.label), \(entry.about(now))")
     }
 
     private var symbol: String { switch entry.kind { case "text", "image": "doc.on.doc"; case "link": "arrow.up.right"; default: "folder" } }

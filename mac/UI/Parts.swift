@@ -72,3 +72,19 @@ struct Heading: View {
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.dim).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18) }
 }
+
+/// Any phone, on the same 24 by 24 grid as in the design.
+struct PhoneMark: View {
+    let side: Double
+    var line = 1.3
+
+    var body: some View {
+        let scale = side / 24
+        Path { path in
+            path.addRoundedRect(in: CGRect(x: 5 * scale, y: 2 * scale, width: 14 * scale, height: 20 * scale), cornerSize: CGSize(width: 2 * scale, height: 2 * scale))
+            path.move(to: CGPoint(x: 12 * scale, y: 18 * scale))
+            path.addLine(to: CGPoint(x: 12.01 * scale, y: 18 * scale))
+        }
+        .stroke(style: StrokeStyle(lineWidth: line * scale, lineCap: .round, lineJoin: .round)).frame(width: side, height: side).accessibilityHidden(true)
+    }
+}

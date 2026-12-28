@@ -22,8 +22,8 @@ struct PairView: View {
                         }
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel("Code " + invitation.code.map(String.init).joined(separator: " "))
-                    Text(model.now.failedTries > 0 ? "That code was wrong. Type this new one on the phone" : "Or type this code on the phone").font(.system(size: 12))
-                        .foregroundStyle(model.now.failedTries > 0 ? Color.bad : .dim).padding(.top, -8)
+                    Text(model.now.failedTries > 0 ? "That code was wrong. Type this new one" : "Or type this code on the phone").font(.system(size: 12))
+                        .foregroundStyle(model.now.failedTries > 0 ? Color.bad : .dim).multilineTextAlignment(.center).padding(.top, -8)
                 }
                 if model.now.blocked { Blocked().padding(.horizontal, -10) }
             } else { ProgressView().controlSize(.small).frame(height: 340) }
