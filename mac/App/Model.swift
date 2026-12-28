@@ -29,6 +29,8 @@ final class Model: ObservableObject {
     private let notices = Notices()
     private var lost: DispatchWorkItem?
     private var clipCount = -1, emptyReads = 0
+    /// The clipboard as Pass left it. Nobody wants to send back what just arrived.
+    private var ours = -1
 
     func start() {
         let home = Place.home, settings = settings
@@ -144,6 +146,7 @@ final class Model: ObservableObject {
         board.clearContents()
         if let text = entry.text { board.setString(text, forType: .string) }
         else if let file = entry.files.first, let image = NSImage(contentsOf: file) { board.writeObjects([image]) }
+        ours = board.changeCount
         if isOpen() { readClip() }
     }
 
@@ -157,15 +160,17 @@ final class Model: ObservableObject {
     /// Only while the popup is open, because macOS may ask about it.
     func readClip() {
         let count = NSPasteboard.general.changeCount
-        if count != clipCount { emptyReads = 0 } else if clip != nil || emptyReads > 4 { return }
+        if count != clipCount { emptyReads = 0 } else if clip != nil || count == ours || emptyReads > 4 { return }
         clipCount = count
+        guard count != ours else { return clip = nil }
         clip = Clip(.general)
         // An app empties the clipboard before it writes to it, so nothing at first does not mean that nothing comes.
         if clip == nil { emptyReads += 1 }
     }
 
-    func sendClip() {
-        guard let clip else { return }
+    func sendClip() { if let clip { sendCopied(clip) } }
+
+    private func sendCopied(_ clip: Clip) {
         sentClip = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in self?.sentClip = false }
         send(clip)
@@ -174,10 +179,10 @@ final class Model: ObservableObject {
     /// The shortcut. It works without the popup.
     func sendClipFromAnywhere() {
         guard now.paired != nil else { return open() }
-        readClip()
-        guard clip != nil else { return NSSound.beep() }
+        // Also what just arrived, because the shortcut is pressed for whatever is there.
+        guard let clip = Clip(.general) else { return NSSound.beep() }
         if !connected || isOpen() { open() }
-        sendClip()
+        sendCopied(clip)
     }
 
     func send(_ clip: Clip) {
