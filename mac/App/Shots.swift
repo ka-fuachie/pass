@@ -38,7 +38,7 @@ enum Shots {
         ]
         guard let area = NSScreen.main?.visibleFrame else { return NSApp.terminate(nil) }
         panel.anchor = NSPoint(x: area.maxX - 240, y: area.maxY - 6)
-        panel.orderFrontRegardless()
+        panel.makeKeyAndOrderFront(nil)
         var number = 0
         func next() {
             guard !states.isEmpty else { return icons(folder) }

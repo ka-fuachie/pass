@@ -62,7 +62,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     /// Starting it again shows it, because the icon can be hidden behind the notch.
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { show(); return false }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { show(front: true); return false }
 
     /// The Share menu sends through an address, see mac/Share.
     func application(_ application: NSApplication, open urls: [URL]) { urls.forEach { model.take($0) } }
@@ -71,7 +71,7 @@ final class App: NSObject, NSApplicationDelegate {
         if NSApp.currentEvent?.type == .rightMouseUp { return menu() }
         openedByDrag = false
         // The same click may have closed it already, as one outside of it.
-        if panel.isVisible { hide() } else if Date().timeIntervalSince(hidden) > 0.25 { show() }
+        if panel.isVisible { hide() } else if Date().timeIntervalSince(hidden) > 0.25 { show(front: true) }
     }
 
     private func menu() {
@@ -83,7 +83,8 @@ final class App: NSObject, NSApplicationDelegate {
         item.menu = nil
     }
 
-    private func show() {
+    /// With `front` it takes the keyboard, so Escape closes it and switches look alive. Not while something is dragged.
+    private func show(front: Bool = false) {
         guard let button = item.button, let window = button.window else { return }
         let icon = window.convertToScreen(button.convert(button.bounds, to: nil))
         // On more than one screen, open where the pointer is.
@@ -96,7 +97,7 @@ final class App: NSObject, NSApplicationDelegate {
         model.showsSettings = false
         model.readClip()
         model.openPairing()
-        panel.orderFrontRegardless()
+        if front { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
         button.highlight(true)
         guard outside.isEmpty else { return }
         outside = [NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.hide() },
