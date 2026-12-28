@@ -23,6 +23,6 @@ The two devices meet once, and only talk to each other from then on.
 
 ## What goes wrong
 
-- The emulator's camera needs six seconds to start and looks into a made up room, so the check types.
+- The emulator's camera shows nothing, so the check types. With `-camera-back virtualscene` it looks into a made up room, which shows that the camera works, but makes the emulator so slow that Android stops its own apps.
 
 Only on the real devices: scanning with the camera.

@@ -56,6 +56,9 @@ private fun screen(): List<Node> {
             val (a, b, c, d) = Regex("\\d+").findAll(field("bounds")).map { it.value.toInt() }.toList().let { if (it.size == 4) it else listOf(0, 0, 0, 0) }
             Node(listOf(field("text"), field("content-desc")).filter { it.isNotEmpty() }, (a + c) / 2, (b + d) / 2, field("enabled") == "true")
         }.toList()
+        // The emulator is slow, and Android then asks whether to wait for one of its own apps.
+        val wait = nodes.find { "Wait" in it.names }
+        if (wait != null && nodes.any { node -> node.names.any { "isn't responding" in it && "Pass" !in it } }) { shell("input tap ${wait.x} ${wait.y}"); Thread.sleep(1000); return@repeat }
         if (nodes.isNotEmpty()) return nodes
         Thread.sleep(500)
     }
@@ -188,7 +191,7 @@ fun main() {
     println(run("adb", "install", "-r", apk, seconds = 180))
     run("adb", "root"); run("adb", "wait-for-device")
     run("adb", "forward", "tcp:${Wire.PORT}", "tcp:${Wire.PORT}")
-    shell("settings put global device_name 'Note 20'; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true")
+    shell("settings put global device_name 'Note 20'; settings put system screen_off_timeout 1800000; svc power stayon true")
     val mine = Identity.loadOrCreate(File.createTempFile("pass", "key").apply { delete() })
 
     // First run.
@@ -299,7 +302,6 @@ fun main() {
     check("and hangs up", until("closed") { !mac.open })
     home()
     check("a Mac cannot pair while the app is closed", until("refused") { try { Mac(mine).close(); false } catch (e: Exception) { true } })
-    // The emulator's own apps stop now and then, so what it says about that is hidden. Pass is asked to crash once.
     val crashes = run("adb", "logcat", "-d", "-b", "crash").lines().count { "Process: $APP" in it }
     check("Pass never crashed by itself", crashes == 0)
     println(if (bad == 0) "All good" else "$bad wrong")
