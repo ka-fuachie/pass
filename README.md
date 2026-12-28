@@ -1,4 +1,5 @@
-# Pass
+<p align="center"><img src="docs/pictures/icon.png" width="128" alt=""></p>
+<h1 align="center">Pass</h1>
 
 Sends text, links, files, folders and copied images between one Mac and one Android phone, over the network they share. It works best on the phone's own hotspot. Nothing goes through a server, and nothing is sent unless you send it.
 
