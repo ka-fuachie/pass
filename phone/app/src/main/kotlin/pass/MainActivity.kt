@@ -141,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 typing = false; scanning = false
                 core.closePairing(); readClip()
                 if (!core.settings.introduced) {
+                    // Once the screen has settled. A question in the middle of the change goes away by itself.
+                    delay(1200)
                     core.settings.introduced = true
                     if (notifications) explain = !background else { core.settings.askedNotifications = true; askForNotifications() }
                 }
