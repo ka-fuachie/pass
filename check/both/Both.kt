@@ -47,6 +47,9 @@ private fun LinkedBlockingQueue<String>.until(what: String, seconds: Long = 15):
 
 fun main(arguments: Array<String>) {
     val folder = Files.createTempDirectory("both").toFile()
+    val starts = (1..25).count { n -> Tool(arguments[0], File(folder, "start-$n").apply { mkdirs() }).run { (lines.until("ready") != null).also { kill() } } }
+    check("the Mac's side starts every time, $starts of 25", starts == 25)
+    if (starts < 25) File(System.getProperty("user.home"), "Library/Logs/DiagnosticReports").listFiles { file -> file.name.startsWith("tool") }?.firstOrNull()?.readLines()?.take(120)?.forEach { println("   $it") }
     val mac = File(folder, "mac").apply { mkdirs() }
     var phone = Phone(File(folder, "phone").apply { mkdirs() })
     var tool = Tool(arguments[0], mac)
