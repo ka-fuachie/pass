@@ -74,7 +74,10 @@ struct Tile: View {
     private var look: (back: Color, ink: Color, symbol: String) {
         let end = (name as NSString).pathExtension.lowercased()
         switch kind {
-        case "text": return (Color(0xF4F1E8), Color(0x3A3A3A), "textformat")
+        // The only one that is nearly white, so it turns around when what is behind it is white too.
+        case "text":
+            let cream = NSColor(Color(0xF4F1E8)), ink = NSColor(Color(0x3A3A3A))
+            return (Color.both(cream, ink), Color.both(ink, cream), "textformat")
         case "link": return (Color(0x2F7BD9), .white, "globe")
         case "folder": return (Color(0x3E7CB8), .white, "folder")
         case "image": return (Color(0x8E5560), .white, "photo")

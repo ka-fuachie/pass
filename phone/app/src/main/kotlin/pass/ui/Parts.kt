@@ -47,10 +47,11 @@ import pass.size
 
 private class Look(val back: Long, val ink: Long, val icon: ImageVector)
 
-private fun look(kind: String, name: String): Look {
+private fun look(kind: String, name: String, light: Boolean): Look {
     val end = name.substringAfterLast('.', "").lowercase()
     return when {
-        kind == "text" -> Look(0xFFF4F1E8, 0xFF3A3A3A, Icons.Text)
+        // The only one that is nearly white, so it turns around when what is behind it is white too.
+        kind == "text" -> if (light) Look(0xFF3A3A3A, 0xFFF4F1E8, Icons.Text) else Look(0xFFF4F1E8, 0xFF3A3A3A, Icons.Text)
         kind == "link" -> Look(0xFF2F7BD9, 0xFFFFFFFF, Icons.Globe)
         kind == "folder" -> Look(0xFF3E7CB8, 0xFFFFFFFF, Icons.Folder)
         kind == "image" || end in pictures -> Look(0xFF8E5560, 0xFFFFFFFF, Icons.Image)
@@ -82,7 +83,7 @@ private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif"
             } catch (e: Exception) { null }
         }
     }
-    val look = look(kind, name)
+    val look = look(kind, name, Colors.light)
     Box {
         Box(Modifier.size(size).clip(RoundedCornerShape(size * .24f)).background(Color(look.back)), Alignment.Center) {
             val shown = picture

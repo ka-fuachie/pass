@@ -78,7 +78,7 @@ private fun screen(): List<Node> {
     return emptyList()
 }
 
-private fun find(name: String) = screen().let { all -> all.firstOrNull { node -> node.names.any { it == name } } ?: all.firstOrNull { node -> node.names.any { it.startsWith("$name,") } } }
+private fun find(name: String) = screen().let { all -> all.firstOrNull { node -> node.names.any { it.equals(name, ignoreCase = true) } } ?: all.firstOrNull { node -> node.names.any { it.startsWith("$name,") } } }
 
 private fun until(what: String, seconds: Int = 15, test: () -> Boolean): Boolean {
     val end = System.nanoTime() + seconds * 1_000_000_000L
@@ -90,9 +90,9 @@ private fun until(what: String, seconds: Int = 15, test: () -> Boolean): Boolean
 private fun sees(name: String, seconds: Int = 15) = until("\"$name\"", seconds) { screen().any { node -> node.names.any { name in it } } }
     .also { if (!it) println("   there is: " + screen().flatMap { node -> node.names }.distinct().joinToString(" | ")) }
 
-private fun press(name: String): Boolean {
+private fun press(name: String, seconds: Int = 15): Boolean {
     var node: Node? = null
-    until("\"$name\" to press") { node = find(name); node != null }
+    until("\"$name\" to press", seconds) { node = find(name); node != null }
     val at = node ?: return false.also { println("   there is: " + screen().flatMap { n -> n.names }.distinct().joinToString(" | ")); check("press $name", false) }
     shell("input tap ${at.x} ${at.y}")
     return true
@@ -307,9 +307,10 @@ fun main() {
     shell("mkdir -p '/sdcard/From Mac'")
     press("Settings"); press("Save files to"); sees("Another folder"); shot("folder-menu"); press("Another folder"); Thread.sleep(3000); shot("folder-picker")
     if (!sees("From Mac", 40)) { press("Show roots"); Thread.sleep(1000); screen().firstOrNull { node -> node.names.any { "gphone" in it || it == "Note 20" } }?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(1500) }
-    press("From Mac"); Thread.sleep(1000)
-    press(if (find("USE THIS FOLDER") != null) "USE THIS FOLDER" else "Use this folder"); Thread.sleep(1000)
-    press(if (find("ALLOW") != null) "ALLOW" else "Allow")
+    // Android's file app is slow here, and often says nothing about what is on its screen.
+    press("From Mac", 120); Thread.sleep(2500)
+    press("Use this folder", 120); Thread.sleep(1500)
+    press("Allow", 120)
     check("the chosen folder shows in the settings", sees("From Mac")); shot("folder-chosen")
     check("a file goes there", mac.files("files", "notes.pdf", mapOf("notes.pdf" to pdf)))
     check("and is the same", shell("sha256sum '/sdcard/From Mac/notes.pdf'").startsWith(hex(MessageDigest.getInstance("SHA-256").digest(pdf))))
