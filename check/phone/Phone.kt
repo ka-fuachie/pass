@@ -244,7 +244,7 @@ fun main() {
     check("a shared file reaches the Mac", run { shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"); mac.take()?.let { it.first == "files boarding-pass.pdf" && it.second.contentEquals(pdf) } == true })
     shell("cmd statusbar add-tile $APP/pass.SendTile"); Thread.sleep(1000)
     check("the quick settings tile sends the clipboard", run { shell("cmd statusbar click-tile $APP/pass.SendTile"); mac.take()?.first == "text git rebase -i HEAD~3" })
-    shell("cmd statusbar expand-settings"); Thread.sleep(1500); shot("tile"); shell("cmd statusbar collapse"); Thread.sleep(700)
+    Thread.sleep(300); shot("tile-sent"); shell("cmd statusbar expand-settings"); Thread.sleep(1500); shot("tile"); shell("cmd statusbar collapse"); Thread.sleep(700)
     open()
     check("the clipboard line sends", run { press("Send clipboard to MacBook"); mac.take()?.first == "text git rebase -i HEAD~3" })
 
@@ -277,11 +277,15 @@ fun main() {
     val back = dial(mine, 60)
     check("it comes back after a crash by itself", back?.text("after a crash") == true)
     if (back != null) mac = back
-    shell("am force-stop $APP; am broadcast --include-stopped-packages -a android.intent.action.BOOT_COMPLETED -p $APP"); mac.close()
-    val again = dial(mine, 30)
+    mac.close()
+    run("adb", "reboot"); run("adb", "wait-for-device", seconds = 200)
+    until("the phone starts", 200) { shell("getprop sys.boot_completed") == "1" }
+    run("adb", "forward", "tcp:${Wire.PORT}", "tcp:${Wire.PORT}")
+    val again = dial(mine, 120)
     check("it listens after the phone restarts", again?.text("after a restart") == true)
     if (again != null) mac = again
 
+    shell("input keyevent WAKEUP; wm dismiss-keyguard")
     open(); press("Settings"); press("Clear received"); press("Back")
     check("clearing the list", sees("Ready to receive"))
     press("Settings"); press("Forget")

@@ -196,7 +196,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         changed()
     }
 
-    override fun pairing(end: PairingEnd) { ends.value = end }
+    // When it worked, the screens see that there is a Mac.
+    override fun pairing(end: PairingEnd) { if (end != PairingEnd.DONE) ends.value = end }
 
     override fun sent(item: Outgoing) { if (announced.remove(item.id) && !onScreen) toast("Sent to ${link.paired?.name ?: "your Mac"}") }
 

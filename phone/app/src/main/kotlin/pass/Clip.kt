@@ -31,7 +31,7 @@ class Clip(
 
         fun text(text: String, secret: Boolean = false): Clip {
             val link = text.trim().matches(url)
-            return Clip(if (link) "link" else "text", if (secret) "••••••••" else brief(text), if (link) text.trim() else text, secret = secret)
+            return Clip(if (link) "link" else "text", if (secret) "••••••••" else if (link) short(text) else brief(text), if (link) text.trim() else text, secret = secret)
         }
 
         fun files(context: Context, uris: List<Uri>, image: Boolean = false): Clip? {
@@ -66,6 +66,9 @@ class Clip(
         return Outgoing(kind = "files", label = file.name, sources = listOf(FileSource(file)))
     }
 }
+
+/** "https://www.example.com/" as "example.com" */
+fun short(url: String): String = brief(url).replace(Regex("^https?://(www\\.)?", RegexOption.IGNORE_CASE), "").removeSuffix("/")
 
 fun brief(text: String): String = text.trim().take(300).replace(Regex("\\s+"), " ")
 

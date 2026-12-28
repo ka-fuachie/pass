@@ -25,7 +25,7 @@ class History(private val file: File) {
         private set
 
     @Synchronized fun add(item: Received) {
-        val entry = Entry(item.id, item.kind, item.label, item.text, item.files, item.count, item.size, System.currentTimeMillis())
+        val entry = Entry(item.id, item.kind, if (item.kind == "link") short(item.label) else brief(item.label), item.text, item.files, item.count, item.size, System.currentTimeMillis())
         keep(listOf(entry) + entries)
     }
 

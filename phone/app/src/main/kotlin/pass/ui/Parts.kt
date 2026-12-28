@@ -87,20 +87,20 @@ private val pictures = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif"
 }
 
 /** "3.2 MB, 17:12" */
-fun about(entry: Entry): String {
+fun about(entry: Entry, now: Long): String {
     val what = when (entry.kind) {
         "text" -> "Text"
         "link" -> "Link"
         "folder" -> (if (entry.count == 1) "1 file" else "${entry.count} files") + ", " + size(entry.size)
         else -> size(entry.size)
     }
-    return "$what, ${moment(entry.time)}"
+    return "$what, ${moment(entry.time, now)}"
 }
 
-private fun moment(time: Long): String {
-    if (System.currentTimeMillis() - time in 0..59_999) return "just now"
+private fun moment(time: Long, now: Long): String {
+    if (now - time < 60_000) return "just now"
     val then = Calendar.getInstance().apply { timeInMillis = time }
-    val day = Calendar.getInstance()
+    val day = Calendar.getInstance().apply { timeInMillis = now }
     fun same() = then[Calendar.YEAR] == day[Calendar.YEAR] && then[Calendar.DAY_OF_YEAR] == day[Calendar.DAY_OF_YEAR]
     if (same()) return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(time))
     day.add(Calendar.DAY_OF_YEAR, -1)

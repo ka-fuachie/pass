@@ -14,6 +14,11 @@ class Settings(context: Context) {
         get() = store.getBoolean("vibrate", true)
         set(value) = store.edit().putBoolean("vibrate", value).apply()
 
+    /** The questions that come right after pairing were asked. */
+    var introduced: Boolean
+        get() = store.getBoolean("introduced", false)
+        set(value) = store.edit().putBoolean("introduced", value).apply()
+
     /** Android only asks twice. After that, only its own settings can change it. */
     var askedCamera: Boolean
         get() = store.getBoolean("askedCamera", false)
@@ -26,5 +31,5 @@ class Settings(context: Context) {
     var paired: Paired?
         get() = store.getString("mac", null)?.let { Paired(it, store.getString("macName", null) ?: "Mac") }
         // Written at once, because forgetting it would mean pairing again.
-        set(value) { store.edit().putString("mac", value?.fingerprint).putString("macName", value?.name).commit() }
+        set(value) { store.edit().putString("mac", value?.fingerprint).putString("macName", value?.name).apply { if (value == null) remove("introduced") }.commit() }
 }

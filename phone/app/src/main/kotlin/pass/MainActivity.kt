@@ -57,8 +57,8 @@ class MainActivity : ComponentActivity() {
     private val board by lazy { getSystemService(ClipboardManager::class.java) }
     private val copied = ClipboardManager.OnPrimaryClipChangedListener { readClip() }
 
-    override fun onCreate(saved: Bundle?) {
-        super.onCreate(saved)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         setContent { PassTheme { Screens() } }
     }
@@ -126,19 +126,21 @@ class MainActivity : ComponentActivity() {
         val page = if (paired) if (settings) Page.SETTINGS else Page.HOME else if (typing) Page.CODE else Page.SCAN
 
         LaunchedEffect(paired) {
-            if (paired) { typing = false; scanning = false; core.closePairing(); readClip() }
+            if (paired) {
+                typing = false; scanning = false
+                core.closePairing(); readClip()
+                if (!core.settings.introduced) {
+                    core.settings.introduced = true
+                    if (notifications) explain = !background else { core.settings.askedNotifications = true; askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                }
+            }
             else {
                 settings = false
                 if (!camera && !core.settings.askedCamera) { core.settings.askedCamera = true; askCamera.launch(Manifest.permission.CAMERA) }
                 while (true) { if (core.onScreen) core.openPairing(); delay(30_000) }
             }
         }
-        LaunchedEffect(end) {
-            if (end != null) scanning = false
-            if (end != PairingEnd.DONE) return@LaunchedEffect
-            core.sawPairingEnd()
-            if (notifications || Build.VERSION.SDK_INT < 33) explain = !background else { core.settings.askedNotifications = true; askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        }
+        LaunchedEffect(end) { if (end != null) scanning = false }
         BackHandler(typing || settings) { if (typing && end == PairingEnd.TOO_MANY) core.closePairing(); typing = false; settings = false; core.openPairing() }
 
         AnimatedContent(page, transitionSpec = {

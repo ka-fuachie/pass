@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +62,8 @@ class HomeActions(
 
 @Composable fun Home(state: State, clip: Clip?, actions: HomeActions) {
     val bars = WindowInsets.systemBars.asPaddingValues()
+    // "just now" does not stay true by itself.
+    val now by produceState(System.currentTimeMillis(), state.received) { while (true) { value = System.currentTimeMillis(); delay(20_000) } }
     LazyColumn(Modifier.fillMaxSize().background(Colors.back), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 20.dp)) {
         item(key = "head") { Head(state, actions.settings) }
         if (clip != null) item(key = "clip") { ClipLine(clip, state.mac, actions.sendClip) }
@@ -69,7 +72,7 @@ class HomeActions(
         itemsIndexed(state.outgoing, key = { _, item -> item.id }) { _, item -> MovingRow(item, state.mac, actions) }
         item(key = "label") { Label("Received") }
         if (state.received.isEmpty()) item(key = "empty") { Empty() }
-        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0, i == state.received.lastIndex, actions.use) }
+        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0, i == state.received.lastIndex, now, actions.use) }
     }
 }
 
@@ -144,7 +147,7 @@ private fun why(item: Moving, mac: String?) = when {
     }
 }
 
-@Composable private fun EntryRow(entry: Entry, first: Boolean, last: Boolean, use: (Entry) -> String?) {
+@Composable private fun EntryRow(entry: Entry, first: Boolean, last: Boolean, now: Long, use: (Entry) -> String?) {
     var did by remember { mutableStateOf<String?>(null) }
     // Something that just came in stands out for a moment.
     var fresh by remember { mutableStateOf(System.currentTimeMillis() - entry.time < 4000) }
@@ -160,8 +163,8 @@ private fun why(item: Moving, mac: String?) = when {
     ) {
         Tile(entry.kind, entry.label, 42.dp, entry.files.singleOrNull())
         Column(Modifier.weight(1f)) {
-            Text(pass.brief(entry.label), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(did ?: about(entry), color = if (did != null || fresh) Colors.accent else Colors.dim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(entry.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(did ?: about(entry, now), color = if (did != null || fresh) Colors.accent else Colors.dim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
