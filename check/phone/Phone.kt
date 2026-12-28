@@ -45,16 +45,16 @@ private fun shot(name: String) {
     ProcessBuilder("adb", "exec-out", "screencap", "-p").redirectOutput(file).start().waitFor(30, TimeUnit.SECONDS)
 }
 
-/** Films the screen until [end], for three minutes at most. */
+/** Films the screen until [end], for three minutes at most. Not into a folder that can be seen, or the folder picker would load it again and again. */
 private class Film(private val name: String) {
-    private val process = ProcessBuilder("adb", "shell", "screenrecord", "--time-limit", "175", "--size", "540x1200", "--bit-rate", "3000000", "/sdcard/$name.mp4").redirectErrorStream(true).start()
+    private val process = ProcessBuilder("adb", "shell", "screenrecord", "--time-limit", "175", "--size", "540x1200", "--bit-rate", "3000000", "/data/local/tmp/$name.mp4").redirectErrorStream(true).start()
     init { Thread.sleep(700) }
     fun end() {
         Thread.sleep(1200)
         shell("pkill -INT screenrecord")
         process.waitFor(10, TimeUnit.SECONDS)
-        run("adb", "pull", "/sdcard/$name.mp4", File(shots, "$name.mp4").path)
-        shell("rm -f /sdcard/$name.mp4")
+        run("adb", "pull", "/data/local/tmp/$name.mp4", File(shots, "$name.mp4").path)
+        shell("rm -f /data/local/tmp/$name.mp4")
     }
 }
 
@@ -334,7 +334,8 @@ fun main() {
     check("the row opens it", until("another app", 10) { APP !in front() }); println("   in front: " + front()); shot("link-row")
     home(); quiet()
     // Another one, and pressed while it hangs over the screen. Later it is folded into a group.
-    mac.text("https://www.youtube.com/watch?v=YE7VzlLtp-4", "link"); Thread.sleep(1000); find("Link from MacBook")?.let { shell("input tap ${it.x} ${it.y}") }; Thread.sleep(4000)
+    mac.text("https://www.youtube.com/watch?v=YE7VzlLtp-4", "link"); Thread.sleep(2200)
+    shell("input tap 400 270"); Thread.sleep(4000) // It is not on the list of what is on the screen.
     check("so does its notification", APP !in front() && "launcher" !in front().lowercase()); println("   in front: " + front()); shot("link-notice"); home(); quiet()
     film.end()
 
