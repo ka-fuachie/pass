@@ -32,7 +32,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
       - run: check/both/run.sh
-      - run: check/mac/run.sh
+      - if: always()
+        run: check/mac/run.sh
         timeout-minutes: 12
       - if: always()
         run: check/pictures.sh screens-mac

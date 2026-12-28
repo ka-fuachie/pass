@@ -29,7 +29,7 @@ private class Phone(val folder: File) : Link.Events, Outbox.Events {
 private class Tool(program: String, folder: File) {
     val lines = LinkedBlockingQueue<String>()
     private val process = ProcessBuilder(program, folder.path).redirectErrorStream(true).start()
-    init { Thread { process.inputStream.bufferedReader().forEachLine { if (it.startsWith("log\t")) println("   mac:   ${it.drop(4)}") else lines += it.replace("\t", " ").trim() } }.apply { isDaemon = true }.start() }
+    init { Thread { process.inputStream.bufferedReader().forEachLine { if (it.startsWith("log\t")) println("   mac:   ${it.drop(4)}") else { println("   tool:  ${it.take(300)}"); lines += it.replace("\t", " ").trim() } } }.apply { isDaemon = true }.start() }
     fun say(vararg words: String) { process.outputStream.apply { write((words.joinToString("\t") + "\n").toByteArray()); flush() } }
     fun kill() { process.destroyForcibly().waitFor() }
 }
