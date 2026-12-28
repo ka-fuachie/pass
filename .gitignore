@@ -1,0 +1,10 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+.DS_Store
+mac/out/
+shots/
+*.p12
+*.keystore
+*.pem
