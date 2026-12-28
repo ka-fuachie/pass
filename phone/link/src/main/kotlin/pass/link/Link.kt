@@ -242,13 +242,14 @@ class Link(
             val end = now.end
             if (end == PairingEnd.DONE) {
                 val with = Paired(fingerprint, theirName)
-                synchronized(this@Link) { paired = with; pairingUntil = 0; tries = 0; used.clear() }
+                // Not a guest any more, before anybody hears of it and closes the pairing.
+                synchronized(this@Link) { paired = with; guest = null; pairingUntil = 0; tries = 0; used.clear() }
                 events.paired(with)
             }
             if (answer != null) send(Message('K', answer))
             if (end == null) return
             trying = null
-            if (end == PairingEnd.DONE) { guest = null; take(); events.log("Paired with $theirName"); events.pairing(end); return }
+            if (end == PairingEnd.DONE) { take(); events.log("Paired with $theirName"); events.pairing(end); return }
             val last = synchronized(this@Link) { ++tries >= Pairing.TRIES }
             if (last) pairingUntil = 0
             // It cannot be asked again, so a next code waits for a new connection.

@@ -43,7 +43,8 @@ class LinkTest {
         override fun log(line: String) = println("phone: $line")
         override fun changed() {}
         override fun received(item: Received) { got += item }
-        override fun paired(with: Paired?) {}
+        /** The app leaves its pairing screen as soon as it hears this, before the connection has settled. */
+        override fun paired(with: Paired?) { if (with != null) link.closePairing() }
         override fun pairing(end: PairingEnd) { ends += end }
         override fun sent(item: Outgoing) { sent += item }
         override fun left(item: Outgoing) {}
