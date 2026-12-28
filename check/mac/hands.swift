@@ -10,6 +10,7 @@
 //                           middle of the screen into the popup, x and y points from its top left corner. Takes a picture before the drop
 //   hands dock <name> <x> <y> <picture>
 //                           drags the file with that name out of the Downloads stack in the Dock, and says what another app could see of it
+//   hands nothing           drags across the empty desktop up to the top, and says whether the popup opened
 //   hands look dark|light   changes the look of macOS
 //   hands wallpaper         something with colours behind the glass
 //   hands share <file or link>   picks Pass in the Share menu
@@ -83,6 +84,7 @@ case "drag": drag()
 case "share": share()
 case "dock": dock()
 case "wallpaper": wallpaper()
+case "nothing": nothing()
 case "look":
     // What the switch in the settings does. There is no public way.
     typealias Switch = @convention(c) (Bool) -> Void
@@ -134,6 +136,16 @@ func carry(near: Double, x: Double, y: Double, picture: String, half: String? = 
     mouse(.leftMouseUp)
 }
 
+/// A selection, or a window that is moved, looks the same to the mouse.
+func nothing() {
+    at = CGPoint(x: NSScreen.screens[0].frame.midX, y: NSScreen.screens[0].frame.midY + 100)
+    mouse(.mouseMoved); mouse(.leftMouseDown); usleep(200_000)
+    move(CGPoint(x: at.x + 60, y: 60)); usleep(900_000)
+    let opened = popup() != nil
+    mouse(.leftMouseUp)
+    print(opened ? "opened" : "stayed closed")
+}
+
 func drag() {
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
@@ -147,7 +159,8 @@ func drag() {
     app.activate(ignoringOtherApps: true)
     let x = Double(arguments[2])!, y = Double(arguments[3])!, picture = arguments[4]
     Thread.detachNewThread {
-        sleep(1)
+        // A slow Mac takes a while to show it, and then the desktop would be dragged.
+        sleep(3)
         at = CGPoint(x: screen.midX, y: screen.midY + 100)
         // A link has to come closer than a file.
         carry(near: arguments[1].hasPrefix("http") ? 25 : 150, x: x, y: y, picture: picture)

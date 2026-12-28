@@ -20,9 +20,10 @@
 - Mac, for 1: `the clipboard line shows what is copied`, `a copied file shows with its size`, `a copied picture shows`, each with `and sends it` or `and arrives`.
 - For 2: `the shortcut sends without the popup`, `and does not open it`.
 - For 3: `drag-top` a file, `drag-over-clipboard` a picture that is only made when it is dropped, as in a browser, `drag-over-list` a file, `drag-link` an address. Each is dropped somewhere else in the popup, because a part of it that takes no drops was a bug once. The pictures are of the moment before the drop.
+- For 3, the other way round: `dragging nothing does not open the popup`, a selection on the desktop up to the top.
 - For 3, out of the Dock: `a file from the Dock opens the popup and is sent`, a real drag from the Downloads stack. `dock:` in the log says what another app could see of it. Picture: `drag-dock`.
 - For 4: `a file from the Share menu`, `a page from the Share menu`.
-- Pictures without use: `clip-file`, `clip-none`, `sending`, `failed`, `drop`, `drop-over`, and some of them again as `light-`.
+- Pictures without use: `clip-file`, `clip-none`, `sending`, `failed`, `drop`, `drop-over`, and some of them again as `light-`. `around-light` and `around-dark` have the shadow and something behind the glass.
 
 ## What goes wrong
 

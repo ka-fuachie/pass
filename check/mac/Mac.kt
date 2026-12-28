@@ -162,7 +162,8 @@ fun main() {
     // Dragging. The popup is closed and opens by itself.
     press("Pass, ")
     hands("look", "dark")
-    film = Film("dragging", 70)
+    film = Film("dragging", 80)
+    check("dragging nothing does not open the popup", "stayed closed" in hands("nothing").second)
     val places = listOf(Triple(movie.path, 160 to 60, "drag-top"), Triple("image", 160 to 90, "drag-over-clipboard"), Triple(File(home, "cv.pdf").apply { writeBytes(ByteArray(184_000)) }.path, 40 to 280, "drag-over-list"), Triple("https://gitmoji.dev/", 280 to 150, "drag-link"))
     for ((what, at, name) in places) {
         phone.downloads.deleteRecursively() // Or it would be called demo (1).mov.

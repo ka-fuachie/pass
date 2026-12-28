@@ -58,7 +58,6 @@ enum Shots {
         })
         states.append(("around-light", { behind.orderFrontRegardless(); panel.orderFrontRegardless(); model.drag = .none; model.showsSettings = false; named["both"]!() }))
         states.append(("around-dark", { NSApp.appearance = NSAppearance(named: .darkAqua) }))
-        states.append(("around-dark-bare", { panel.hasShadow = false }))
         panel.anchor = NSPoint(x: area.maxX - 240, y: area.maxY - 6)
         panel.makeKeyAndOrderFront(nil)
         var number = 0
