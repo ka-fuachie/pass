@@ -28,10 +28,15 @@ struct Pressed: ButtonStyle {
 
 /// The coloured square before a name, or the picture itself.
 struct Tile: View {
+    /// Up to the phone, or down from it.
+    enum Way { case up, down }
+
     let kind: String, name: String
     var side = 38.0
     var picture: NSImage?
     var file: URL?
+    /// A small arrow on the corner, while it moves.
+    var way: Way?
     @State private var loaded: NSImage?
 
     var body: some View {
@@ -41,7 +46,14 @@ struct Tile: View {
             if let shown = picture ?? loaded { Image(nsImage: shown).resizable().scaledToFill() }
             else { Image(systemName: look.symbol).font(.system(size: side * 0.42, weight: .regular)).foregroundStyle(look.ink) }
         }
-        .frame(width: side, height: side).clipShape(.rect(cornerRadius: side * 0.24)).accessibilityHidden(true)
+        .frame(width: side, height: side).clipShape(.rect(cornerRadius: side * 0.24))
+        // The arrow stands in a hole, because there is glass behind it and no colour to put around it.
+        .overlay(alignment: .bottomTrailing) { if way != nil { Circle().frame(width: 21, height: 21).offset(x: 7, y: 6).blendMode(.destinationOut) } }
+        .compositingGroup()
+        .overlay(alignment: .bottomTrailing) {
+            if let way { Image(systemName: way == .up ? "arrow.up" : "arrow.down").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white).frame(width: 17, height: 17).background(Color.accent, in: .circle).offset(x: 5, y: 4) }
+        }
+        .accessibilityHidden(true)
         .task(id: file) {
             guard picture == nil, let file, file.isPicture else { return }
             loaded = await Task.detached { NSImage.small(file) }.value

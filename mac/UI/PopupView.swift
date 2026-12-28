@@ -79,23 +79,38 @@ private struct ListView: View {
             .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
             if model.now.blocked, !model.connected { Blocked() }
             if let clip = model.clip { ClipLine(clip: clip, model: model).padding(.horizontal, 10).padding(.bottom, 8) }
-            if let coming = model.now.incoming { Late(id: coming.id, model: model) { due in if due { ComingRow(item: coming, model: model) } } }
             ForEach(model.now.outgoing) { item in
                 if item.state == .sending { Late(id: item.id, model: model) { due in if due { GoingRow(item: item, model: model) } } } else { GoingRow(item: item, model: model) }
             }
-            if model.received.isEmpty { Empty() } else {
+            Late(id: model.now.incoming?.id, model: model) { due in Received(coming: due ? model.now.incoming.flatMap { one in model.received.contains { $0.id == one.id } ? nil : one } : nil, model: model) }
+        }
+        .animation(.easeOut(duration: 0.18), value: model.now.outgoing.map(\.id))
+        .animation(.easeOut(duration: 0.18), value: model.received.first?.id)
+    }
+}
+
+/// What arrives has its place in the list from the start, and keeps it.
+private struct Received: View {
+    let coming: Progress?
+    @ObservedObject var model: Model
+
+    var body: some View {
+        if model.received.isEmpty, coming == nil { Empty() } else {
+            VStack(spacing: 0) {
                 Heading("Received").padding(.top, 4).padding(.bottom, 5)
                 TimelineView(.periodic(from: .now, by: 20)) { time in
                     ScrollView {
-                        LazyVStack(spacing: 0) { ForEach(model.received) { EntryRow(entry: $0, now: max(time.date, Date()), model: model) } }.padding(.horizontal, 10)
+                        LazyVStack(spacing: 0) {
+                            if let coming { ComingRow(item: coming, model: model) }
+                            ForEach(model.received) { EntryRow(entry: $0, now: max(time.date, Date()), model: model) }
+                        }
+                        .padding(.horizontal, 10)
                     }
-                    .frame(height: min(Double(model.received.count), 7.5) * 52).scrollBounceBehavior(.basedOnSize)
+                    .frame(height: min(Double(model.received.count + (coming == nil ? 0 : 1)), 7.5) * 52).scrollBounceBehavior(.basedOnSize)
                 }
                 .padding(.bottom, 10)
             }
         }
-        .animation(.easeOut(duration: 0.18), value: model.now.outgoing.map(\.id))
-        .animation(.easeOut(duration: 0.18), value: model.received.first?.id)
     }
 }
 
@@ -167,12 +182,12 @@ private struct Bar: View {
 }
 
 private struct MovingRow: View {
-    let kind: String, label: String, file: URL?, part: Double
+    let kind: String, label: String, file: URL?, part: Double, way: Tile.Way
     let cancel: () -> Void
 
     var body: some View {
         HStack(spacing: 11) {
-            Tile(kind: kind, name: label, file: file)
+            Tile(kind: kind, name: label, file: file, way: way)
             VStack(spacing: 7) {
                 HStack(spacing: 8) {
                     Text(label).fontWeight(.medium).lineLimit(1)
@@ -183,7 +198,7 @@ private struct MovingRow: View {
             }
             RoundButton(symbol: "xmark", name: "Cancel", side: 26, glyph: 10, action: cancel)
         }
-        .padding(.horizontal, 8).frame(height: 52).padding(.horizontal, 10).padding(.bottom, 6)
+        .padding(.horizontal, 8).frame(height: 52)
         .accessibilityElement(children: .contain)
     }
 }
@@ -191,7 +206,7 @@ private struct MovingRow: View {
 private struct ComingRow: View {
     let item: Progress
     @ObservedObject var model: Model
-    var body: some View { MovingRow(kind: item.kind, label: item.label, file: nil, part: item.total > 0 ? Double(item.done) / Double(item.total) : 0) { model.cancel(item.id) } }
+    var body: some View { MovingRow(kind: item.kind, label: item.label, file: nil, part: item.total > 0 ? Double(item.done) / Double(item.total) : 0, way: .down) { model.cancel(item.id) } }
 }
 
 private struct GoingRow: View {
@@ -201,7 +216,7 @@ private struct GoingRow: View {
     var body: some View {
         if item.state == .sending {
             // Text is there before a bar could show.
-            if item.total > 0 { MovingRow(kind: item.kind, label: item.label, file: item.file, part: Double(item.done) / Double(item.total)) { model.cancel(item.id) } }
+            if item.total > 0 { MovingRow(kind: item.kind, label: item.label, file: item.file, part: Double(item.done) / Double(item.total), way: .up) { model.cancel(item.id) }.padding(.horizontal, 10).padding(.bottom, 6) }
         } else {
             let failed = item.state == .failed
             HStack(spacing: 11) {
