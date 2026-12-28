@@ -5,12 +5,20 @@
 set -e
 cd "$(dirname "$0")"
 version=$(cat ../version.txt)
-app=out/Pass.app/Contents
-rm -rf out/Pass.app && mkdir -p "$app/MacOS" "$app/Resources"
-swiftc -O -swift-version 5 -target arm64-apple-macos15.0 Link/*.swift App/*.swift UI/*.swift -o "$app/MacOS/Pass"
-cp Info.plist "$app/"
 if [ "$1" = release ]; then icon=release; else icon=test; fi
-cp icon/$icon.icns "$app/Resources/icon.icns"
-plutil -replace CFBundleShortVersionString -string "$version" "$app/Info.plist"
-plutil -replace CFBundleVersion -string "$version" "$app/Info.plist"
-codesign --force --sign - out/Pass.app
+app=out/Pass.app/Contents
+share=$app/PlugIns/PassShare.appex/Contents
+rm -rf out/Pass.app && mkdir -p "$app/MacOS" "$app/Resources" "$share/MacOS" "$share/Resources"
+
+swiftc -O -swift-version 5 -target arm64-apple-macos15.0 Link/*.swift App/*.swift UI/*.swift -o "$app/MacOS/Pass"
+swiftc -O -swift-version 5 -target arm64-apple-macos15.0 -application-extension -parse-as-library -module-name PassShare \
+    -Xlinker -e -Xlinker _NSExtensionMain Share/*.swift -o "$share/MacOS/PassShare"
+
+cp Info.plist "$app/"
+cp Share/Info.plist "$share/"
+for one in "$app" "$share"; do
+    cp icon/$icon.icns "$one/Resources/icon.icns"
+    plutil -replace CFBundleShortVersionString -string "$version" "$one/Info.plist"
+    plutil -replace CFBundleVersion -string "$version" "$one/Info.plist"
+done
+./sign.sh
