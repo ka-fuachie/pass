@@ -1,0 +1,70 @@
+name: release
+# Raising the number in version.txt on main makes a release with both apps.
+on:
+  push:
+    branches: [main]
+    paths: [version.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          tag=v$(cat version.txt)
+          if [ -z "$SIGNING_KEY" ]; then echo "::notice::There is no key to sign with yet. Run release/key.sh once."; exit 0; fi
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::notice::$tag is out already"; exit 0; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  phone:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: phone/gradlew -p phone :link:test :app:assembleRelease
+      - env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: release/sign-phone.sh phone/app/build/outputs/apk/release/app-release-unsigned.apk pass-phone.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: release-phone, path: pass-phone.apk }
+  mac:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: mac/build.sh release
+      - run: ditto -c -k --keepParent mac/out/Pass.app pass-mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: release-mac, path: pass-mac.zip }
+  release:
+    needs: [plan, phone, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v5
+        with: { pattern: release-*, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: gh release create "$TAG" pass-phone.apk pass-mac.zip --target "$GITHUB_SHA" --title "$TAG" --notes "$(release/notes.sh)"
