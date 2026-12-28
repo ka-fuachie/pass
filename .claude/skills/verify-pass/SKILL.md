@@ -53,6 +53,7 @@ Before believing a failure, see whether the run was worth anything:
 | share | `shell("am start -a android.intent.action.SEND ...")` | `hands("share", path)` |
 | drag | | `hands("drag", path, x, y, picture)`, a real drag with the mouse |
 | picture | `shot("name")` | `shot("name")` |
+| look | `night(true)`, and `night(false)` for light | `hands("look", "dark")` or `"light"` |
 | film | `val film = Film("name")`, then `film.end()` | `val film = Film("name", seconds)`, then `film.end()` |
 
 ## Evidence
@@ -61,7 +62,7 @@ Before believing a failure, see whether the run was worth anything:
 git fetch origin screens-phone && git archive origin/screens-phone shots | tar x    # or screens-mac
 ```
 
-Look at every picture and film that has to do with the change, and compare it with the design. The films are `pairing`, `arriving`, `sending` and `waiting` on the phone, and `clipboard`, `arriving` and `dragging` on the Mac. They show what a picture cannot: flicker, something that shows for a moment, a step that takes too long. For something new, send the owner the pictures and the film of it. A line that says `ok` is not enough when it is about how something looks.
+Look at every picture and film that has to do with the change, and compare it with the design. The films are `pairing`, `arriving`, `both`, `folder`, `sending` and `waiting` on the phone, and `clipboard`, `arriving` and `dragging` on the Mac. They show what a picture cannot: flicker, something that shows for a moment, a step that takes too long. For something new, send the owner the pictures and the film of it. A line that says `ok` is not enough when it is about how something looks.
 
 What counts as proof:
 

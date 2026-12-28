@@ -17,7 +17,7 @@
 
 - For 1: `shared text reaches the Mac`, `a shared page goes as a link`, `a shared file reaches the Mac` with the same bytes.
 - For 3: `the quick settings tile sends the clipboard`. Picture: `tile-sent`.
-- For 4: `the clipboard line sends`.
+- For 4: `what was copied here is offered`, with something copied in another app, and `the clipboard line sends`.
 - `a full Mac shows as a problem`, `trying again`. Picture: `failed`.
 
 Not checked: 2. It takes the same way as text from the share sheet, from the same activity.

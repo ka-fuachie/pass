@@ -19,7 +19,7 @@ The two devices meet once, and only talk to each other from then on.
 - `check/both`: a wrong code, the right one, the QR code, a stranger's Mac, forgetting, with both real codebases.
 - `check/both` also makes 150 keys on the Mac first. About one in a hundred files comes back from macOS without its key, and Pass has to make another. `made again` says how many.
 - `phone/link` tests: used codes, three wrong ones, somebody who only pretends to know the secret, a stranger, a guest who sends.
-- Phone: `says that a code is wrong`, `the right code pairs`, `asks for notifications`, `explains the background permission`, `forgetting goes back to scanning`, `a Mac cannot pair while the app is closed`. Pictures: `scan`, `code`, `code-wrong`, `ask-background`.
+- Phone: `and the phone's keyboard by itself`, `says that a code is wrong`, `the right code pairs`, `asks for notifications`, `explains the background permission`, `forgetting goes back to scanning`, `a Mac cannot pair while the app is closed`. Pictures: `scan`, `code`, `code-wrong`, `code-light`, `ask-background`.
 - Mac: `it shows the pairing screen by itself`, `a wrong code makes a new one`, `the right one pairs`, `forgetting shows a new code`. Pictures: `first-run`, `pair`, `pair-wrong`, `pair-closed`.
 
 ## What goes wrong
