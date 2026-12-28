@@ -7,6 +7,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -59,6 +60,8 @@ class Link(
     val connected get() = peer != null
     /** A Mac that is not paired yet has found this phone. */
     val met get() = guest != null
+    /** This phone's own address on the network it shares with the Mac. */
+    val address: InetAddress? get() = peer?.address
     val port get() = server?.localPort ?: 0
 
     private val tls = SSLContext.getInstance("TLSv1.3").apply { init(identity.keyManagers(), arrayOf(Trust()), SecureRandom()) }
@@ -174,6 +177,7 @@ class Link(
 
     private inner class Peer(private val raw: Socket, private val secure: SSLSocket, val fingerprint: String) : Channel {
         private val out = DataOutputStream(BufferedOutputStream(secure.outputStream, 1 shl 16))
+        val address: InetAddress? = raw.localAddress
         private val since = clock()
         private var reason: String? = null
         private var trying: PairingTry? = null
