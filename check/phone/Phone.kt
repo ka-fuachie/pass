@@ -190,7 +190,7 @@ fun main() {
     check("asks for the camera first", sees("take pictures", 30) || sees("While using the app", 3))
     press("While using the app")
     check("shows the scanner", sees("Scan the code on your Mac"))
-    Thread.sleep(3000); shot("scan")
+    Thread.sleep(6000); shot("scan")
     // The emulator has a room for a camera, with check/phone/code.png on its wall.
     File(shots, "camera.txt").writeText(run("adb", "logcat", "-d").lines().filter { "amera" in it }.takeLast(150).joinToString("\n"))
     press("Type the code")
