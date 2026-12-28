@@ -179,6 +179,8 @@ private struct Bar: View {
             }
         }
         .frame(height: 4).animation(.linear(duration: 0.15), value: part)
+        // Only its length moves. Where it is belongs to the row, or it would fly in from somewhere else.
+        .geometryGroup()
     }
 }
 
