@@ -40,6 +40,13 @@ enum Shots {
             ("pair-wrong", { model.pretend(Link.Now(invitation: Invitation(withCode: true), failedTries: 1), connected: false, received: [], clip: nil) }),
             ("pair-closed", { model.pretend(Link.Now(invitation: Invitation(withCode: false), failedTries: 3), connected: false, received: [], clip: nil) }),
         ]
+        // Some of them once more, for a Mac in the other mode.
+        let named = Dictionary(uniqueKeysWithValues: states)
+        states.append(("light-list", { NSApp.appearance = NSAppearance(named: .aqua); named["list"]!() }))
+        for one in ["both", "failed", "empty", "settings", "pair-wrong", "drop", "drop-over"] {
+            states.append(("light-" + one, { model.drag = .none; model.showsSettings = false; if one == "settings" { named["list"]!() }; if one == "drop-over" { named["drop"]!() }; named[one]!() }))
+        }
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         guard let area = NSScreen.main?.visibleFrame else { return NSApp.terminate(nil) }
         panel.anchor = NSPoint(x: area.maxX - 240, y: area.maxY - 6)
         panel.makeKeyAndOrderFront(nil)

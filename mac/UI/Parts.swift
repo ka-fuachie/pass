@@ -2,8 +2,19 @@ import SwiftUI
 
 extension Color {
     static let accent = Color(red: 10 / 255, green: 132 / 255, blue: 1)
-    static let dim = Color.white.opacity(0.74)
-    static let bad = Color(red: 1, green: 196 / 255, blue: 176 / 255)
+    static let dim = both(.white.withAlphaComponent(0.74), .black.withAlphaComponent(0.62))
+    static let bad = both(NSColor(red: 1, green: 196 / 255, blue: 176 / 255, alpha: 1), NSColor(red: 168 / 255, green: 52 / 255, blue: 26 / 255, alpha: 1))
+    /// Behind something that went wrong.
+    static let badBack = both(NSColor(red: 1, green: 120 / 255, blue: 90 / 255, alpha: 0.2), NSColor(red: 214 / 255, green: 72 / 255, blue: 38 / 255, alpha: 0.13))
+    /// On top of `primary`.
+    static let paper = both(NSColor(red: 28 / 255, green: 32 / 255, blue: 42 / 255, alpha: 1), .white)
+    /// Lets the glass through, a little brighter when it is dark and a little darker when it is light.
+    static func fill(_ much: Double) -> Color { both(.white.withAlphaComponent(much), .black.withAlphaComponent(much * 0.55)) }
+
+    static func both(_ dark: NSColor, _ light: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+
     init(_ hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
 }
 
@@ -11,7 +22,7 @@ extension Color {
 struct RoundButton: View {
     let symbol: String, name: String
     var side = 28.0, glyph = 13.0
-    var back = Color.white.opacity(0.14), ink = Color.white
+    var back = Color.fill(0.14), ink = Color.primary
     let action: () -> Void
 
     var body: some View {

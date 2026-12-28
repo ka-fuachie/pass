@@ -13,14 +13,14 @@ struct SettingsView: View {
             .padding(EdgeInsets(top: 12, leading: 12, bottom: 4, trailing: 14))
             section("Device") {
                 HStack(spacing: 11) {
-                    PhoneMark(side: 18, line: 1.8).frame(width: 34, height: 34).background(Color.accent, in: .circle)
+                    PhoneMark(side: 18, line: 1.8).foregroundStyle(.white).frame(width: 34, height: 34).background(Color.accent, in: .circle)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(model.now.paired?.name ?? "").fontWeight(.semibold).lineLimit(1)
                         Text(model.connected ? "Connected over " + (model.now.hotspot ? "hotspot" : "Wi-Fi") : "Not connected").font(.system(size: 12)).foregroundStyle(model.connected ? Color.dim : .bad)
                     }
                     Spacer(minLength: 0)
                     Button { model.forget() } label: {
-                        Text("Forget").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28).background(.white.opacity(0.14), in: .capsule)
+                        Text("Forget").font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 28).background(Color.fill(0.14), in: .capsule)
                     }
                     .buttonStyle(Pressed())
                 }
@@ -51,12 +51,12 @@ struct SettingsView: View {
     }
 
     private var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
-    private var line: some View { Rectangle().fill(.white.opacity(0.12)).frame(height: 1).padding(.horizontal, 12) }
+    private var line: some View { Rectangle().fill(Color.fill(0.12)).frame(height: 1).padding(.horizontal, 12) }
 
     private func section(_ name: String, @ViewBuilder _ rows: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Heading(name).padding(.top, 14)
-            VStack(spacing: 0, content: rows).background(.white.opacity(0.1), in: .rect(cornerRadius: 13)).padding(.horizontal, 10)
+            VStack(spacing: 0, content: rows).background(Color.fill(0.1), in: .rect(cornerRadius: 13)).padding(.horizontal, 10)
         }
     }
 

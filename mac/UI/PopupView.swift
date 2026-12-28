@@ -21,8 +21,7 @@ struct PopupView: View {
             if model.drag != .none { DropHint(model: model) }
         }
         .frame(width: Self.width, alignment: .top)
-        .font(.system(size: 13)).foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
+        .font(.system(size: 13)).foregroundStyle(.primary)
         .animation(.easeOut(duration: 0.2), value: model.drag)
     }
 }
@@ -34,14 +33,16 @@ private struct DropHint: View {
     var body: some View {
         let over = if case .over = model.drag { true } else { false }
         ZStack {
-            over ? Color(red: 12 / 255, green: 38 / 255, blue: 72 / 255).opacity(0.84) : Color(red: 24 / 255, green: 27 / 255, blue: 36 / 255).opacity(0.78)
+            (over ? Color.both(NSColor(red: 12 / 255, green: 38 / 255, blue: 72 / 255, alpha: 0.84), NSColor(red: 212 / 255, green: 231 / 255, blue: 1, alpha: 0.88))
+                : Color.both(NSColor(red: 24 / 255, green: 27 / 255, blue: 36 / 255, alpha: 0.78), NSColor(red: 246 / 255, green: 247 / 255, blue: 250 / 255, alpha: 0.82)))
+                .clipShape(.rect(cornerRadius: PopupPanel.corner, style: .continuous))
             VStack(spacing: 0) {
                 PhoneMark(side: 44).padding(.bottom, 14)
                 Text("Drop to send").font(.system(size: 20, weight: .bold))
                 Text(line).foregroundStyle(Color.dim).lineLimit(1).truncationMode(.middle).padding(.top, 2).padding(.horizontal, 24)
             }
         }
-        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner).strokeBorder(Color.accent, lineWidth: over ? 2.5 : 0) }
+        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner, style: .continuous).strokeBorder(Color.accent, lineWidth: over ? 2.5 : 0) }
         .transition(.opacity)
     }
 
@@ -122,7 +123,7 @@ struct Blocked: View {
             Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!) }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(red: 1, green: 120 / 255, blue: 90 / 255).opacity(0.2), in: .rect(cornerRadius: 14)).padding(.horizontal, 10).padding(.bottom, 8)
+        .background(Color.badBack, in: .rect(cornerRadius: 14)).padding(.horizontal, 10).padding(.bottom, 8)
     }
 }
 
@@ -143,10 +144,10 @@ private struct ClipLine: View {
                 }
             }
             Spacer(minLength: 0)
-            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .accent) { model.sendClip() }
+            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .accent, ink: .white) { model.sendClip() }
         }
         .padding(EdgeInsets(top: 10, leading: file ? 10 : 14, bottom: 10, trailing: 10)).frame(minHeight: 55)
-        .background(.white.opacity(0.11), in: .rect(cornerRadius: 14))
+        .background(Color.fill(0.11), in: .rect(cornerRadius: 14))
     }
 }
 
@@ -173,7 +174,7 @@ private struct Bar: View {
     var body: some View {
         GeometryReader { size in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2))
+                Capsule().fill(Color.fill(0.2))
                 Capsule().fill(Color.accent).frame(width: max(4, size.size.width * min(max(part, 0), 1)))
             }
         }
@@ -226,11 +227,11 @@ private struct GoingRow: View {
                     Text(why).font(.system(size: 12)).foregroundStyle(failed ? Color.bad : .dim).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if failed { RoundButton(symbol: "arrow.clockwise", name: "Retry", glyph: 12, back: .white, ink: Color(0x1C202A)) { model.retry(item.id) } }
+                if failed { RoundButton(symbol: "arrow.clockwise", name: "Retry", glyph: 12, back: .primary, ink: .paper) { model.retry(item.id) } }
                 RoundButton(symbol: "xmark", name: failed ? "Remove" : "Cancel", glyph: 11) { model.cancel(item.id) }
             }
             .padding(.horizontal, 8).frame(minHeight: 52)
-            .background(failed ? Color(red: 1, green: 120 / 255, blue: 90 / 255).opacity(0.2) : .white.opacity(0.06), in: .rect(cornerRadius: 12))
+            .background(failed ? Color.badBack : Color.fill(0.06), in: .rect(cornerRadius: 12))
             .padding(.horizontal, 10).padding(.bottom, 6)
         }
     }
@@ -268,9 +269,10 @@ private struct EntryRow: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: did != nil ? "checkmark" : symbol).font(.system(size: 11, weight: .medium)).frame(width: 28, height: 28)
-                    .background(did != nil || hot ? Color.accent : .white.opacity(0.16), in: .circle)
+                    .foregroundStyle(did != nil || hot ? Color.white : .primary)
+                    .background(did != nil || hot ? Color.accent : Color.fill(0.16), in: .circle)
             }
-            .padding(.horizontal, 8).frame(height: 52).background(.white.opacity(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
+            .padding(.horizontal, 8).frame(height: 52).background(Color.fill(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
         }
         .buttonStyle(Pressed()).onHover { hovers = $0 }
         .accessibilityLabel("\(verb) \(entry.label), \(entry.about(now))")
