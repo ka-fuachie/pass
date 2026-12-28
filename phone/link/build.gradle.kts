@@ -11,14 +11,17 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// check/both.sh
-val both = sourceSets.create("both") {
-    kotlin.srcDir("../../check")
-    compileClasspath += sourceSets["main"].output + configurations["runtimeClasspath"]
-    runtimeClasspath += output + compileClasspath
-}
-kotlin.target.compilations.getByName("both").associateWith(kotlin.target.compilations.getByName("main"))
-tasks.register<JavaExec>("both") {
-    classpath = both.runtimeClasspath
-    mainClass = "pass.link.BothKt"
+// What check/ runs. They use the same code as the app.
+for ((name, main) in mapOf("both" to "pass.link.BothKt", "phone" to "pass.link.PhoneKt")) {
+    val set = sourceSets.create(name) {
+        kotlin.srcDir("../../check/$name")
+        compileClasspath += sourceSets["main"].output + configurations["runtimeClasspath"]
+        runtimeClasspath += output + compileClasspath
+    }
+    kotlin.target.compilations.getByName(name).associateWith(kotlin.target.compilations.getByName("main"))
+    tasks.register<JavaExec>(name) {
+        classpath = set.runtimeClasspath
+        mainClass = main
+        workingDir = rootDir.parentFile
+    }
 }
