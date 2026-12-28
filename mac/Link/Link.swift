@@ -24,6 +24,8 @@ final class Link {
         var failedTries = 0
         /// macOS does not let Pass onto the local network.
         var blocked = false
+        /// The phone is the router, so this is its hotspot.
+        var hotspot = false
     }
 
     struct Going: Identifiable, Equatable {
@@ -46,6 +48,7 @@ final class Link {
     private var failedTries = 0
     private var retry: DispatchWorkItem?
     private var rounds = 0
+    private var hotspot = false
     private var blocked = false { didSet { if blocked != oldValue { events.changed() } } }
     private var network = ""
     private var problem = ""
@@ -73,7 +76,7 @@ final class Link {
     var now: Now {
         Now(connected: peer != nil, paired: paired, invitation: invitation, incoming: inbox.progress,
             outgoing: outbox.items.map { Going(id: $0.id, kind: $0.kind, label: $0.label, state: $0.state, why: $0.why, done: $0.done, total: $0.total, file: $0.sources.first?.file) },
-            failedTries: failedTries, blocked: blocked)
+            failedTries: failedTries, blocked: blocked, hotspot: hotspot)
     }
 
     // MARK: Asked from outside
@@ -139,9 +142,11 @@ final class Link {
     private func changed(_ path: NWPath) {
         let text = path.status == .satisfied ? Set(path.availableInterfaces.map(\.name)).sorted().joined(separator: ", ") + " " + Finder.routers().joined(separator: ", ") : "none"
         guard text != network else { return }
+        let first = network.isEmpty
         network = text
         events.log("Network: " + text)
-        if peer != nil { peer?.check() } else { dialNow() }
+        // The first one comes right after the start, when it is dialling already.
+        if peer != nil { peer?.check() } else if !first { dialNow() }
     }
 
     private func woke() {
@@ -231,7 +236,11 @@ final class Link {
         tries.removeAll { $0 === next }
         hangUp()
         peer = next
-        if case .hostPort(let host, _) = next.connection.currentPath?.remoteEndpoint { UserDefaults.standard.set("\(host)", forKey: "lastHost") }
+        if case .hostPort(let host, _) = next.connection.currentPath?.remoteEndpoint {
+            let address = "\(host)"
+            UserDefaults.standard.set(address, forKey: "lastHost")
+            hotspot = Finder.routers().contains(String(address.prefix { $0 != "%" }))
+        }
         events.log("Connected to \(next.place)")
         outbox.send = { [weak next] type, body, sent in next?.send(type, body, then: sent) }
         events.changed()
