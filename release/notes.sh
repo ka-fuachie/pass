@@ -3,4 +3,4 @@
 set -euo pipefail
 last=$(git describe --tags --abbrev=0 2>/dev/null || true)
 [ -n "$last" ] || { echo "The first version."; exit 0; }
-git log --reverse --format=%s "$last..HEAD" | grep -E '^(✨|🐛|💄|⚡️|🔒|🔐|🚸|🍱)' | sed -E 's/^[^ ]+ \(([a-z]+)\) /- \1: /' || echo "Small things."
+git log --reverse --format=%s "$last..HEAD" | grep -E '^(✨|🐛|💄|⚡️|🔒|🔐|🚸|🍱)' | sed -E 's/^[^ ]+ \(([a-z, ]+)\) /- \1: /' || echo "Small things."
