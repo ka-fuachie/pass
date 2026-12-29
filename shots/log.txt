@@ -1,0 +1,11 @@
+--------- beginning of main
+12-29 01:18:13.698  1494  1660 I Pass    : Listening on port 47811
+12-29 01:18:14.043  1494  3949 I Pass    : Connected to 127.0.0.1
+12-29 01:19:10.056  1494  3949 I Pass    : Disconnected after 56 s: forgotten
+12-29 01:19:15.069  1494  5060 I Pass    : A Mac wants to pair
+12-29 01:19:15.071  1494  5060 I Pass    : Disconnected after 0 s: closed by the Mac
+12-29 01:19:15.693  1494  5066 I Pass    : A Mac wants to pair
+12-29 01:19:15.707  1494  5066 I Pass    : Disconnected after 0 s: closed by the Mac
+12-29 01:19:16.087  1494  5069 I Pass    : A Mac wants to pair
+12-29 01:19:16.089  1494  5069 I Pass    : Disconnected after 0 s: closed by the Mac
+12-29 01:19:16.633  1494  5076 I Pass    : Turned away 127.0.0.1: not the paired Mac
