@@ -21,8 +21,7 @@ struct PopupView: View {
             if model.drag != .none { DropHint(model: model) }
         }
         .frame(width: Self.width, alignment: .top)
-        .font(.system(size: 13)).foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
+        .font(.system(size: 13)).foregroundStyle(.primary)
         .animation(.easeOut(duration: 0.2), value: model.drag)
     }
 }
@@ -34,14 +33,16 @@ private struct DropHint: View {
     var body: some View {
         let over = if case .over = model.drag { true } else { false }
         ZStack {
-            over ? Color(red: 12 / 255, green: 38 / 255, blue: 72 / 255).opacity(0.84) : Color(red: 24 / 255, green: 27 / 255, blue: 36 / 255).opacity(0.78)
+            (over ? Color.both(NSColor(red: 12 / 255, green: 38 / 255, blue: 72 / 255, alpha: 0.84), NSColor(red: 212 / 255, green: 231 / 255, blue: 1, alpha: 0.88))
+                : Color.both(NSColor(red: 24 / 255, green: 27 / 255, blue: 36 / 255, alpha: 0.78), NSColor(red: 246 / 255, green: 247 / 255, blue: 250 / 255, alpha: 0.82)))
+                .clipShape(.rect(cornerRadius: PopupPanel.corner, style: .continuous))
             VStack(spacing: 0) {
                 PhoneMark(side: 44).padding(.bottom, 14)
                 Text("Drop to send").font(.system(size: 20, weight: .bold))
                 Text(line).foregroundStyle(Color.dim).lineLimit(1).truncationMode(.middle).padding(.top, 2).padding(.horizontal, 24)
             }
         }
-        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner).strokeBorder(Color.accent, lineWidth: over ? 2.5 : 0) }
+        .overlay { RoundedRectangle(cornerRadius: PopupPanel.corner, style: .continuous).strokeBorder(Color.accent, lineWidth: over ? 2.5 : 0) }
         .transition(.opacity)
     }
 
@@ -79,23 +80,38 @@ private struct ListView: View {
             .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
             if model.now.blocked, !model.connected { Blocked() }
             if let clip = model.clip { ClipLine(clip: clip, model: model).padding(.horizontal, 10).padding(.bottom, 8) }
-            if let coming = model.now.incoming { Late(id: coming.id) { ComingRow(item: coming, model: model) } }
             ForEach(model.now.outgoing) { item in
-                if item.state == .sending { Late(id: item.id) { GoingRow(item: item, model: model) } } else { GoingRow(item: item, model: model) }
+                if item.state == .sending { Late(id: item.id, model: model) { due in if due { GoingRow(item: item, model: model) } } } else { GoingRow(item: item, model: model) }
             }
-            if model.received.isEmpty { Empty() } else {
+            Late(id: model.now.incoming?.id, model: model) { due in ReceivedList(coming: due ? model.now.incoming.flatMap { one in model.received.contains { $0.id == one.id } ? nil : one } : nil, model: model) }
+        }
+        .animation(.easeOut(duration: 0.18), value: model.now.outgoing.map(\.id))
+        .animation(.easeOut(duration: 0.18), value: model.received.first?.id)
+    }
+}
+
+/// What arrives has its place in the list from the start, and keeps it.
+private struct ReceivedList: View {
+    let coming: Progress?
+    @ObservedObject var model: Model
+
+    var body: some View {
+        if model.received.isEmpty, coming == nil { Empty() } else {
+            VStack(spacing: 0) {
                 Heading("Received").padding(.top, 4).padding(.bottom, 5)
                 TimelineView(.periodic(from: .now, by: 20)) { time in
                     ScrollView {
-                        LazyVStack(spacing: 0) { ForEach(model.received) { EntryRow(entry: $0, now: max(time.date, Date()), model: model) } }.padding(.horizontal, 10)
+                        LazyVStack(spacing: 0) {
+                            if let coming { ComingRow(item: coming, model: model) }
+                            ForEach(model.received) { EntryRow(entry: $0, now: max(time.date, Date()), model: model) }
+                        }
+                        .padding(.horizontal, 10)
                     }
-                    .frame(height: min(Double(model.received.count), 7.5) * 52).scrollBounceBehavior(.basedOnSize)
+                    .frame(height: min(Double(model.received.count + (coming == nil ? 0 : 1)), 7.5) * 52).scrollBounceBehavior(.basedOnSize)
                 }
                 .padding(.bottom, 10)
             }
         }
-        .animation(.easeOut(duration: 0.18), value: model.now.outgoing.map(\.id))
-        .animation(.easeOut(duration: 0.18), value: model.received.first?.id)
     }
 }
 
@@ -107,7 +123,7 @@ struct Blocked: View {
             Button("Open System Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!) }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(red: 1, green: 120 / 255, blue: 90 / 255).opacity(0.2), in: .rect(cornerRadius: 14)).padding(.horizontal, 10).padding(.bottom, 8)
+        .background(Color.badBack, in: .rect(cornerRadius: 14)).padding(.horizontal, 10).padding(.bottom, 8)
     }
 }
 
@@ -128,25 +144,27 @@ private struct ClipLine: View {
                 }
             }
             Spacer(minLength: 0)
-            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .accent) { model.sendClip() }
+            RoundButton(symbol: model.sentClip ? "checkmark" : "arrow.right", name: "Send clipboard to \(model.now.paired?.name ?? "phone")", side: 32, glyph: 14, back: .accent, ink: .white) { model.sendClip() }
         }
         .padding(EdgeInsets(top: 10, leading: file ? 10 : 14, bottom: 10, trailing: 10)).frame(minHeight: 55)
-        .background(.white.opacity(0.11), in: .rect(cornerRadius: 14))
+        .background(Color.fill(0.11), in: .rect(cornerRadius: 14))
     }
 }
 
-/// Shows what is inside after half a second. A row for something that is there in no time would only make the list jump.
+/// Says whether something has been moving for half a second. A row for what is there in no time would only make the list jump.
+/// It counts from when it began, and not from when it is first shown here.
 private struct Late<Content: View>: View {
-    let id: String
-    @ViewBuilder let content: () -> Content
-    @State private var due = false
+    let id: String?
+    @ObservedObject var model: Model
+    @ViewBuilder let content: (_ due: Bool) -> Content
+    @State private var seen: String?
 
     var body: some View {
-        Group { if due || Shots.taking { content() } else { Color.clear.frame(height: 0) } }
+        let left = id.flatMap { model.began[$0] }.map { 0.5 + $0.timeIntervalSinceNow } ?? 0
+        content(id != nil && (seen == id || left <= 0 || Shots.taking))
             .task(id: id) {
-                due = false
-                try? await Task.sleep(for: .milliseconds(500))
-                if !Task.isCancelled { due = true }
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                if !Task.isCancelled { seen = id }
             }
     }
 }
@@ -156,21 +174,23 @@ private struct Bar: View {
     var body: some View {
         GeometryReader { size in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2))
+                Capsule().fill(Color.fill(0.2))
                 Capsule().fill(Color.accent).frame(width: max(4, size.size.width * min(max(part, 0), 1)))
             }
         }
         .frame(height: 4).animation(.linear(duration: 0.15), value: part)
+        // Only its length moves. Where it is belongs to the row, or it would fly in from somewhere else.
+        .geometryGroup()
     }
 }
 
 private struct MovingRow: View {
-    let kind: String, label: String, file: URL?, part: Double
+    let kind: String, label: String, file: URL?, part: Double, way: Tile.Way
     let cancel: () -> Void
 
     var body: some View {
         HStack(spacing: 11) {
-            Tile(kind: kind, name: label, file: file)
+            Tile(kind: kind, name: label, file: file, way: way)
             VStack(spacing: 7) {
                 HStack(spacing: 8) {
                     Text(label).fontWeight(.medium).lineLimit(1)
@@ -181,7 +201,7 @@ private struct MovingRow: View {
             }
             RoundButton(symbol: "xmark", name: "Cancel", side: 26, glyph: 10, action: cancel)
         }
-        .padding(.horizontal, 8).frame(height: 52).padding(.horizontal, 10).padding(.bottom, 6)
+        .padding(.horizontal, 8).frame(height: 52)
         .accessibilityElement(children: .contain)
     }
 }
@@ -189,7 +209,7 @@ private struct MovingRow: View {
 private struct ComingRow: View {
     let item: Progress
     @ObservedObject var model: Model
-    var body: some View { MovingRow(kind: item.kind, label: item.label, file: nil, part: item.total > 0 ? Double(item.done) / Double(item.total) : 0) { model.cancel(item.id) } }
+    var body: some View { MovingRow(kind: item.kind, label: item.label, file: nil, part: item.total > 0 ? Double(item.done) / Double(item.total) : 0, way: .down) { model.cancel(item.id) } }
 }
 
 private struct GoingRow: View {
@@ -199,7 +219,7 @@ private struct GoingRow: View {
     var body: some View {
         if item.state == .sending {
             // Text is there before a bar could show.
-            if item.total > 0 { MovingRow(kind: item.kind, label: item.label, file: item.file, part: Double(item.done) / Double(item.total)) { model.cancel(item.id) } }
+            if item.total > 0 { MovingRow(kind: item.kind, label: item.label, file: item.file, part: Double(item.done) / Double(item.total), way: .up) { model.cancel(item.id) }.padding(.horizontal, 10).padding(.bottom, 6) }
         } else {
             let failed = item.state == .failed
             HStack(spacing: 11) {
@@ -209,11 +229,11 @@ private struct GoingRow: View {
                     Text(why).font(.system(size: 12)).foregroundStyle(failed ? Color.bad : .dim).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if failed { RoundButton(symbol: "arrow.clockwise", name: "Retry", glyph: 12, back: .white, ink: Color(0x1C202A)) { model.retry(item.id) } }
+                if failed { RoundButton(symbol: "arrow.clockwise", name: "Retry", glyph: 12, back: .primary, ink: .paper) { model.retry(item.id) } }
                 RoundButton(symbol: "xmark", name: failed ? "Remove" : "Cancel", glyph: 11) { model.cancel(item.id) }
             }
             .padding(.horizontal, 8).frame(minHeight: 52)
-            .background(failed ? Color(red: 1, green: 120 / 255, blue: 90 / 255).opacity(0.2) : .white.opacity(0.06), in: .rect(cornerRadius: 12))
+            .background(failed ? Color.badBack : Color.fill(0.06), in: .rect(cornerRadius: 12))
             .padding(.horizontal, 10).padding(.bottom, 6)
         }
     }
@@ -251,9 +271,10 @@ private struct EntryRow: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: did != nil ? "checkmark" : symbol).font(.system(size: 11, weight: .medium)).frame(width: 28, height: 28)
-                    .background(did != nil || hot ? Color.accent : .white.opacity(0.16), in: .circle)
+                    .foregroundStyle(did != nil || hot ? Color.white : .primary)
+                    .background(did != nil || hot ? Color.accent : Color.fill(0.16), in: .circle)
             }
-            .padding(.horizontal, 8).frame(height: 52).background(.white.opacity(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
+            .padding(.horizontal, 8).frame(height: 52).background(Color.fill(hot ? 0.12 : hovers ? 0.07 : 0), in: .rect(cornerRadius: 12)).contentShape(.rect)
         }
         .buttonStyle(Pressed()).onHover { hovers = $0 }
         .accessibilityLabel("\(verb) \(entry.label), \(entry.about(now))")

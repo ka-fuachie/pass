@@ -1,5 +1,6 @@
 package pass.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -40,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -65,20 +65,24 @@ class HomeActions(
     val bars = WindowInsets.systemBars.asPaddingValues()
     // "just now" does not stay true by itself.
     val now by produceState(System.currentTimeMillis(), state.received) { while (true) { value = System.currentTimeMillis(); delay(20_000) } }
-    val moving = (listOfNotNull(state.incoming) + state.outgoing).filter { it.state != SendState.SENDING || takesLong(it.id) }
+    val coming = state.incoming?.takeIf { item -> state.received.none { it.id == item.id } && takesLong(item) }
+    val going = state.outgoing.filter { it.state != SendState.SENDING || takesLong(it) }
     LazyColumn(Modifier.fillMaxSize().background(Colors.back), contentPadding = PaddingValues(top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 20.dp)) {
         item(key = "head") { Head(state, actions.settings) }
         if (clip != null) item(key = "clip") { ClipLine(clip, state.mac, actions.sendClip) }
-        itemsIndexed(moving, key = { _, item -> item.id }) { _, item -> MovingRow(item, state.mac, actions, Modifier.animateItem()) }
+        itemsIndexed(going, key = { _, item -> item.id }) { _, item -> GoingRow(item, state.mac, actions, Modifier.animateItem()) }
         item(key = "label") { Label("Received") }
-        if (state.received.isEmpty()) item(key = "empty") { Empty() }
-        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0, i == state.received.lastIndex, now, actions.use, Modifier.animateItem()) }
+        // What arrives has its place in the list from the start, and keeps it.
+        if (coming != null) item(key = "got" + coming.id) { ComingRow(coming, state.received.isEmpty(), actions, Modifier.animateItem()) }
+        else if (state.received.isEmpty()) item(key = "empty") { Empty() }
+        itemsIndexed(state.received, key = { _, entry -> "got" + entry.id }) { i, entry -> EntryRow(entry, i == 0 && coming == null, i == state.received.lastIndex, now, actions.use, Modifier.animateItem()) }
     }
 }
 
-/** A row for something that is there in no time would only make the list jump. */
-@Composable private fun takesLong(id: String): Boolean = key(id) {
-    val long by produceState(false, id) { delay(500); value = true }
+/** A row for something that is there in no time would only make the list jump. It counts from when it began, and not from when it is first seen here. */
+@Composable private fun takesLong(item: Moving): Boolean = key(item.id) {
+    val left = 500 - (SystemClock.elapsedRealtime() - item.since)
+    val long by produceState(left <= 0, item.id) { if (left > 0) delay(left); value = true }
     long
 }
 
@@ -88,7 +92,7 @@ class HomeActions(
     else -> "Connected over ${state.over}"
 }
 
-@Composable private fun Head(state: State, onSettings: () -> Unit) = Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable private fun Head(state: State, onSettings: () -> Unit) = Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 24.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
         Text(state.mac ?: "Mac", style = MaterialTheme.typography.headlineLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(status(state), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, if (state.connected) Colors.dim else Colors.bad)
@@ -128,29 +132,48 @@ private fun why(item: Moving, mac: String?) = when {
     else -> "Didn’t send"
 }
 
-@Composable private fun MovingRow(item: Moving, mac: String?, actions: HomeActions, modifier: Modifier) {
+@Composable private fun GoingRow(item: Moving, mac: String?, actions: HomeActions, modifier: Modifier) {
     val failed = item.state == SendState.FAILED
     Row(
         modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (failed) Colors.badBack else Colors.card)
             .heightIn(min = 66.dp).padding(start = 14.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        Tile(item.kind, item.label, 42.dp)
+        Tile(item.kind, item.label, 42.dp, way = if (item.state == SendState.SENDING) Icons.Up else null)
         Column(Modifier.weight(1f)) {
-            Row {
-                Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (item.state == SendState.SENDING && item.total > 0) Text("${(item.part * 100).toInt()}%", color = Colors.dim)
+            if (item.state == SendState.SENDING) Bar(item)
+            else {
+                Text(item.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(why(item, mac), color = if (failed) Colors.bad else Colors.dim, style = MaterialTheme.typography.bodySmall)
             }
-            if (item.state == SendState.SENDING) {
-                Spacer(Modifier.height(8.dp))
-                val part by animateFloatAsState(item.part, label = "part")
-                if (item.total > 0) LinearProgressIndicator({ part }, Modifier.fillMaxWidth(), Colors.accent, Colors.track, drawStopIndicator = {})
-                else LinearProgressIndicator(Modifier.fillMaxWidth(), Colors.accent, Colors.track)
-            } else Text(why(item, mac), color = if (failed) Colors.bad else Colors.dim, style = MaterialTheme.typography.bodySmall)
         }
         if (failed) TextButton({ actions.retry(item.id) }) { Text("Retry", color = Colors.bad) }
         Button(Icons.Close, if (failed) "Remove" else "Cancel", size = 19.dp) { actions.cancel(item.id) }
     }
+}
+
+@Composable private fun ComingRow(item: Moving, last: Boolean, actions: HomeActions, modifier: Modifier) {
+    val bottom = if (last) 24.dp else 5.dp
+    Row(
+        modifier.padding(start = 12.dp, end = 12.dp, bottom = if (last) 0.dp else 3.dp).fillMaxWidth().height(66.dp).clip(RoundedCornerShape(24.dp, 24.dp, bottom, bottom)).background(Colors.card).padding(start = 14.dp, end = 6.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Tile(item.kind, item.label, 42.dp, way = Icons.Down)
+        Column(Modifier.weight(1f)) { Bar(item) }
+        Button(Icons.Close, "Cancel", size = 19.dp) { actions.cancel(item.id) }
+    }
+}
+
+/** The name, how much of it is there, and a bar. */
+@Composable private fun Bar(item: Moving) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (item.total > 0) Text("${(item.part * 100).toInt()}%", color = Colors.dim)
+    }
+    Spacer(Modifier.height(8.dp))
+    val part by animateFloatAsState(item.part, label = "part")
+    if (item.total > 0) LinearProgressIndicator({ part }, Modifier.fillMaxWidth(), Colors.accent, Colors.track, drawStopIndicator = {})
+    else LinearProgressIndicator(Modifier.fillMaxWidth(), Colors.accent, Colors.track)
 }
 
 @Composable private fun EntryRow(entry: Entry, first: Boolean, last: Boolean, now: Long, use: (Entry) -> String?, modifier: Modifier) {
@@ -159,7 +182,7 @@ private fun why(item: Moving, mac: String?) = when {
     var fresh by remember { mutableStateOf(System.currentTimeMillis() - entry.time < 4000) }
     LaunchedEffect(did) { if (did != null) { delay(1500); did = null } }
     LaunchedEffect(Unit) { if (fresh) { delay(5000); fresh = false } }
-    val back by animateColorAsState(if (fresh) Color(0xFF34372F) else Colors.card, label = "fresh")
+    val back by animateColorAsState(if (fresh) Colors.fresh else Colors.card, label = "fresh")
     val top = if (first) 24.dp else 5.dp
     val bottom = if (last) 24.dp else 5.dp
     Row(

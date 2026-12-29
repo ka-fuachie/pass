@@ -16,7 +16,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +26,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -51,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -62,12 +67,16 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -87,6 +96,7 @@ import pass.link.PairingEnd
 @Composable fun Scan(camera: Boolean, problem: String?, busy: Boolean, onAllow: () -> Unit, onScanned: (ByteArray) -> Unit, onType: () -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0B))) {
     if (camera) Camera(onScanned)
     val top = 142
+    val line = if (busy) Colors.accent else Color.White
     Canvas(Modifier.fillMaxSize()) {
         val side = 272.dp.toPx(); val inset = 14.dp.toPx(); val left = (size.width - side) / 2; val y = top.dp.toPx()
         val hole = Rect(Offset(left + inset, y + inset), Size(side - 2 * inset, side - 2 * inset))
@@ -99,7 +109,7 @@ import pass.link.PairingEnd
             moveTo(70f, 270f); lineTo(44f, 270f); quadCircle(44f, 270f, 2f, 228f, false); lineTo(2f, 202f)
             transform(androidx.compose.ui.graphics.Matrix().apply { translate(left, y); scale(u, u) })
         }
-        drawPath(corners, if (busy) Colors.accent else Color.White, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(corners, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height((top + 272 + 30).dp))
@@ -169,12 +179,13 @@ private fun Path.quadCircle(x1: Float, y1: Float, x2: Float, y2: Float, alongY: 
         for (x in listOf(-9f, 8f, -6f, 4f, -2f, 0f)) shake.animateTo(x, tween(55))
     }
     LaunchedEffect(waiting) { slow = false; if (waiting) { delay(8000); slow = true } }
-    fun type(digit: Char) {
+    // The keyboard can be faster than the screen, so this counts before "wrong" is taken back.
+    val again = remember(end) { mutableStateOf(false) }
+    fun typed(text: String) {
         if (end == PairingEnd.TOO_MANY || waiting) return
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (wrong) { onAgain(); code = "" }
-        if (code.length == Pairing.DIGITS) return
-        code += digit
+        val digits = text.filter { it in '0'..'9' }
+        if (wrong && !again.value) { again.value = true; onAgain(); code = digits.drop(code.length) } else code = digits
+        code = code.take(Pairing.DIGITS)
         if (code.length == Pairing.DIGITS) { waiting = true; onCode(code) }
     }
     val message = when {
@@ -185,38 +196,34 @@ private fun Path.quadCircle(x1: Float, y1: Float, x2: Float, y2: Float, alongY: 
         waiting -> "Checking…"
         else -> ""
     }
-    Column(Modifier.fillMaxSize().background(Colors.back).statusBarsPadding()) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(end == PairingEnd.TOO_MANY) { if (end == PairingEnd.TOO_MANY) keyboard?.hide() else { focus.requestFocus(); keyboard?.show() } }
+    Column(Modifier.fillMaxSize().background(Colors.back).systemBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
         Box(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { Button(Icons.Back, "Back to scanning", onClick = onBack) }
         Column(Modifier.padding(horizontal = 24.dp).padding(top = 4.dp)) {
             Text("Type the code", style = MaterialTheme.typography.headlineLarge)
             Text("It’s under the QR code on your Mac.", Modifier.padding(top = 6.dp), Colors.dim, style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.padding(top = 32.dp).fillMaxWidth().offset { IntOffset(shake.value.dp.roundToPx(), 0) }.clearAndSetSemantics { contentDescription = "4 digit code, ${code.length} typed" }, Arrangement.spacedBy(12.dp)) {
-                repeat(Pairing.DIGITS) { i ->
-                    val here = !wrong && !waiting && i == code.length
-                    Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(20.dp)).background(if (wrong) Color(0xFF2E201C) else Colors.high)
-                        .border(2.dp, if (wrong) Colors.bad else if (here) Colors.accent else Color.Transparent, RoundedCornerShape(20.dp)), Alignment.Center) {
-                        if (i < code.length) Text(code[i].toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize * 1.13f))
-                        else if (here) Caret()
+            // One field for all four boxes. Pressing them brings the keyboard back.
+            BasicTextField(TextFieldValue(code, TextRange(code.length)), { typed(it.text) },
+                Modifier.padding(top = 32.dp).fillMaxWidth().focusRequester(focus).offset { IntOffset(shake.value.dp.roundToPx(), 0) }.semantics { contentDescription = "4 digit code" },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.None, autoCorrectEnabled = false), singleLine = true,
+                decorationBox = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(Pairing.DIGITS) { i ->
+                            val here = !wrong && !waiting && i == code.length
+                            Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(20.dp)).background(if (wrong) Colors.badBack else Colors.high)
+                                .border(2.dp, if (wrong) Colors.bad else if (here) Colors.accent else Color.Transparent, RoundedCornerShape(20.dp)), Alignment.Center) {
+                                if (i < code.length) Text(code[i].toString(), style = MaterialTheme.typography.headlineLarge.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize * 1.13f))
+                                else if (here) Caret()
+                            }
+                        }
                     }
-                }
-            }
+                })
             Text(message, Modifier.padding(top = 14.dp).heightIn(min = 42.dp).semantics { liveRegion = LiveRegionMode.Polite }, if (wrong) Colors.bad else Colors.dim)
-        }
-        Spacer(Modifier.weight(1f))
-        Column(Modifier.background(Colors.keys).navigationBarsPadding().padding(8.dp), Arrangement.spacedBy(6.dp)) {
-            for (keys in listOf("123", "456", "789", " 0<")) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (key in keys) when (key) {
-                    ' ' -> Spacer(Modifier.weight(1f))
-                    '<' -> Key({ if (wrong) onAgain(); if (!waiting) code = if (wrong) "" else code.dropLast(1) }, Modifier.weight(1f)) { Icon(Icons.Delete, "Delete", Modifier.size(24.dp)) }
-                    else -> Key({ type(key) }, Modifier.weight(1f)) { Text(key.toString(), style = MaterialTheme.typography.headlineMedium) }
-                }
-            }
         }
     }
 }
-
-@Composable private fun Key(onClick: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) =
-    Box(modifier.height(54.dp).clip(RoundedCornerShape(12.dp)).background(Colors.high).clickable(onClick = onClick), Alignment.Center) { content() }
 
 @Composable private fun Caret() {
     val alpha by rememberInfiniteTransition(label = "caret").animateFloat(1f, 0f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "caret")

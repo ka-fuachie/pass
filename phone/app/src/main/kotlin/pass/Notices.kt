@@ -60,7 +60,7 @@ class Notices(private val context: Context) {
             "text" -> if (copied) "Copied, ready to paste" else "Text from $mac"
             "image" -> "Copied, ready to paste"
             "link" -> "Link from $mac"
-            else -> "Saved to Downloads"
+            else -> "Saved to ${Where.label(entry.files.firstOrNull())}"
         }
         val notice = build(if (vibrate) ARRIVED else QUIET, title)
             .setContentText(if (entry.kind == "image") "Image from $mac" else entry.label).setAutoCancel(true)
@@ -84,15 +84,16 @@ class Notices(private val context: Context) {
 /** How a row opens in another app. */
 object Opening {
     fun of(context: Context, entry: Entry): Intent? = when (entry.kind) {
+        // Without asking whether an app can open it. Android hides the ones that belong to a site, and would say that there is none.
         "link" -> Intent(Intent.ACTION_VIEW, Uri.parse(entry.text))
-        "files", "folder" -> entry.files.singleOrNull()?.let { file ->
-            if (file.isDirectory) Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://com.android.externalstorage.documents/document/" + Uri.encode("primary:Download/${file.name}")), "vnd.android.document/directory")
-            else Intent(Intent.ACTION_VIEW).setDataAndType(context.core.share(file), type(file.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } ?: downloads()
+        "files", "folder" -> (entry.files.singleOrNull()?.let { file ->
+            if (entry.kind == "folder") Intent(Intent.ACTION_VIEW).setDataAndType(Where.folder(file), "vnd.android.document/directory")
+            else Intent(Intent.ACTION_VIEW).setDataAndType(Where.file(context, file), type(entry.label)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        })?.takeIf { it.resolveActivity(context.packageManager) != null } ?: downloads()
         else -> null
-    }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.takeIf { it.resolveActivity(context.packageManager) != null } ?: if (entry.kind == "files" || entry.kind == "folder") downloads() else null
+    }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun downloads() = Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun downloads() = Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)
 
     fun type(name: String): String =
         android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "*/*"

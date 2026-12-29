@@ -18,7 +18,7 @@ struct PairView: View {
                 } else {
                     HStack(spacing: 7) {
                         ForEach(Array(invitation.code.enumerated()), id: \.offset) { _, digit in
-                            Text(String(digit)).font(.system(size: 18, weight: .semibold)).frame(width: 36, height: 42).background(.white.opacity(0.14), in: .rect(cornerRadius: 10))
+                            Text(String(digit)).font(.system(size: 18, weight: .semibold)).frame(width: 36, height: 42).background(Color.fill(0.14), in: .rect(cornerRadius: 10))
                         }
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel("Code " + invitation.code.map(String.init).joined(separator: " "))

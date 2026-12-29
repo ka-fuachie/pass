@@ -23,15 +23,11 @@ final class PopupPanel: NSPanel {
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
-        appearance = NSAppearance(named: .darkAqua)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         let back = DropView(model)
         let host = FirstClick(rootView: PopupView(model: model) { [weak self] height in DispatchQueue.main.async { self?.place(height) } })
         host.sizingOptions = []
-        host.translatesAutoresizingMaskIntoConstraints = false
-        back.addSubview(host)
-        NSLayoutConstraint.activate([host.topAnchor.constraint(equalTo: back.topAnchor), host.leadingAnchor.constraint(equalTo: back.leadingAnchor),
-                                     host.trailingAnchor.constraint(equalTo: back.trailingAnchor), host.bottomAnchor.constraint(equalTo: back.bottomAnchor)])
+        back.show(host)
         contentView = back
     }
 
@@ -42,31 +38,54 @@ final class PopupPanel: NSPanel {
     }
 }
 
+extension NSView {
+    /// Puts another one in it, as large as this one.
+    fileprivate func fill(with view: NSView) {
+        view.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(view)
+        NSLayoutConstraint.activate([view.topAnchor.constraint(equalTo: topAnchor), view.leadingAnchor.constraint(equalTo: leadingAnchor),
+                                     view.trailingAnchor.constraint(equalTo: trailingAnchor), view.bottomAnchor.constraint(equalTo: bottomAnchor)])
+    }
+}
+
 /// The glass behind the popup, and what takes drops for all of it.
-private final class DropView: NSVisualEffectView {
+private final class DropView: NSView {
     private let model: Model
     private let promises = OperationQueue()
 
     init(_ model: Model) {
         self.model = model
         super.init(frame: .zero)
-        material = .hudWindow
-        state = .active
-        blendingMode = .behindWindow
-        wantsLayer = true
-        layer?.cornerRadius = PopupPanel.corner
-        layer?.cornerCurve = .continuous
-        layer?.masksToBounds = true
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
-        let tint = NSView()
-        tint.wantsLayer = true
-        tint.layer?.backgroundColor = NSColor(red: 28 / 255, green: 32 / 255, blue: 42 / 255, alpha: 0.55).cgColor
-        tint.autoresizingMask = [.width, .height]
-        addSubview(tint)
         registerForDraggedTypes([.fileURL, .URL, .string, .png, .tiff] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
     }
     required init?(coder: NSCoder) { nil }
+
+    /// The same glass as the menus of macOS. Before macOS 26 there was none, only a blur.
+    func show(_ content: NSView) {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = PopupPanel.corner
+            glass.contentView = content
+            // Without this, the shadow of the window has square corners on macOS 27.
+            wantsLayer = true
+            layer?.cornerRadius = PopupPanel.corner
+            layer?.cornerCurve = .continuous
+            layer?.masksToBounds = true
+            return fill(with: glass)
+        }
+        #endif
+        let blur = NSVisualEffectView()
+        blur.material = .popover
+        blur.state = .active
+        blur.blendingMode = .behindWindow
+        blur.wantsLayer = true
+        blur.layer?.cornerRadius = PopupPanel.corner
+        blur.layer?.cornerCurve = .continuous
+        blur.layer?.masksToBounds = true
+        fill(with: blur)
+        blur.fill(with: content)
+    }
 
     /// What the popup says while something hangs over it.
     private func name(_ info: NSDraggingInfo) -> String? {

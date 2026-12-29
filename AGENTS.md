@@ -17,11 +17,14 @@ Read the [spec](https://claude.ai/artifact/HEhEZi5x5QzLUURfS3sDzY) before changi
 - Nobody but the paired device gets past the handshake. A connection that is not paired may only send `H`, `P`, `Q` and `K`.
 - An item stays with the sender until the other side says `A`. That is what makes sending again safe. The receiver knows the last 200 ids, so nothing arrives twice.
 - Files are written into a hidden folder `.pass-<id>` and moved when they are complete. Nothing half may ever show in Downloads.
+- A chosen folder on the phone can only be written through the access Android's picker gave. `Place` is what both kinds of folder have in common, and `Saved.where` is a path or an address.
+- Colours on both apps come in two sets, light and dark. A colour written into a view is wrong in one of them.
 - Android only gives the clipboard to a window in front. That is why the tile opens an activity without a look.
+- Android hides most other apps from Pass, so `resolveActivity` says that nothing can open a link when it belongs to one of them. Start it and catch the failure.
 - Access to files that another app shares ends with the service. `ListenService` never stops itself with an id for that reason, and `Kept` copies what has to wait.
 - Without the background permission, Android stops answering while the phone is locked. This was tested on the owner's phone.
 - The time that counts the silence must go on during sleep: `elapsedRealtime` on the phone, `CLOCK_MONOTONIC_RAW` on the Mac.
-- Dragging opens the popup by looking at the drag pasteboard. Compare it with the last drag and not with the mouse going down, because the Dock is faster.
+- Dragging opens the popup by looking at the drag pasteboard. The Dock does not use that one, so `DragWatcher` also has a window that nobody sees, which macOS tells what is dragged over it. It is only there while the button is down near the top.
 - The Mac app needs the same certificate for every release, and the phone app the same key. `applicationId` and the bundle identifier never change.
 - Settings on the Mac are all optional in the file, so an older file still opens.
 
@@ -42,7 +45,7 @@ Raise the number in `version.txt` on `main`. GitHub builds, signs and publishes 
 What to fix and build is in the [issues](https://github.com/ka-fuachie/pass/issues). Say which one a commit finishes, with `Fixes #12` below the message.
 
 - `ready` is clear enough to build without asking. Only the owner decides that. `next` beside it goes before the others.
-- `discuss` needs a decision or a design first, such as anything that changes how a screen looks. What there is to decide stands in the issue. Once it is decided, write the answer there and make it `ready`.
+- `discuss` needs a decision or a design first, such as anything that changes how a screen looks. What there is to decide stands in the issue. Once it is decided, write the answer in a new comment and make it `ready`. The issue itself stays as it was written.
 - One that turns out to need a choice the owner would want to make goes back to `discuss`, with the choice in a comment.
 
 `phone`, `mac` and `shared` say which app it is about.

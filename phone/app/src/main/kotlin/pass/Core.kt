@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings.Global
@@ -23,6 +24,7 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import pass.link.FolderPlace
 import pass.link.Identity
 import pass.link.Inbox
 import pass.link.Link
@@ -30,6 +32,7 @@ import pass.link.Outbox
 import pass.link.Outgoing
 import pass.link.Paired
 import pass.link.PairingEnd
+import pass.link.Place
 import pass.link.Received
 import pass.link.SendState
 
@@ -46,7 +49,9 @@ data class State(
     val met: Boolean = false,
 )
 
-data class Moving(val id: String, val kind: String, val label: String, val state: SendState, val why: String, val done: Long, val total: Long, val count: Int) {
+data class Moving(val id: String, val kind: String, val label: String, val state: SendState, val why: String, val done: Long, val total: Long, val count: Int,
+    /** When it began to move, on the clock that goes on during sleep. */
+    val since: Long) {
     val part get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
 }
 
@@ -55,7 +60,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     val settings = Settings(context)
     private val history = History(File(context.filesDir, "received.json"))
     private val images = File(context.filesDir, "images")
-    private val inbox = Inbox({ Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }, images, safeNames = true)
+    private val downloads = FolderPlace { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }
+    private val inbox = Inbox(::place, FolderPlace { images }, safeNames = true)
     private val outbox = Outbox(File(context.filesDir, "outbox.json"), this)
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
@@ -78,11 +84,25 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     /** Sent from another app or the tile, which want to hear when it is done. */
     private val announced = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private var showsLost: Runnable? = null
+    private val began = mutableMapOf<String, Long>()
     private var listening = false
     private var announcement: NsdManager.RegistrationListener? = null
 
     init {
-        work.execute { inbox.tidy(); outbox.start() }
+        work.execute {
+            downloads.tidy(); FolderPlace { images }.tidy()
+            settings.folder?.let { TreePlace(context, it, settings).tidy() }
+            outbox.start()
+        }
+    }
+
+    /** The folder that was chosen, or Downloads when there is none or it is gone. */
+    private fun place(): Place {
+        val chosen = TreePlace(context, settings.folder ?: return downloads, settings)
+        if (chosen.works) return chosen
+        log("The chosen folder is gone")
+        settings.folder = null
+        return downloads
     }
 
     private fun name(): String = Global.getString(context.contentResolver, Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
@@ -134,12 +154,13 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
     fun clearReceived() = work.execute { history.clear(); changed() }
 
     /** Puts a row of the list on the clipboard. */
-    fun copy(entry: Entry) = copy(entry.text, entry.files.firstOrNull())
+    fun copy(entry: Entry) = copy(entry.text, entry.files.firstOrNull()?.let(::File))
 
     private fun copy(text: String?, image: File?) {
         main.post {
             val clip = if (text != null) ClipData.newPlainText("From your Mac", text)
             else ClipData.newUri(context.contentResolver, "Image", share(image ?: return@post))
+            clip.description.extras = PersistableBundle().apply { putBoolean(Clip.OURS, true) }
             try { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
             catch (e: RuntimeException) { log("Could not copy: $e") } // Too long for Android to pass on.
         }
@@ -155,8 +176,9 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
 
     @Synchronized override fun changed() {
         val connected = link.connected
-        val out = outbox.items().map { Moving(it.id, it.kind, it.label, it.state, it.why, it.done, it.total, it.sources.size) }
-        val coming = inbox.progress?.let { Moving(it.id, it.kind, it.label, SendState.SENDING, "", it.done, it.total, 0) }
+        val out = outbox.items().map { Moving(it.id, it.kind, it.label, it.state, it.why, it.done, it.total, it.sources.size, if (it.state == SendState.SENDING) since(it.id) else 0) }
+        val coming = inbox.progress?.let { Moving(it.id, it.kind, it.label, SendState.SENDING, "", it.done, it.total, 0, since(it.id)) }
+        began.keys.retainAll((out.filter { it.state == SendState.SENDING } + listOfNotNull(coming)).map { it.id }.toSet())
         val before = flow.value
         // Pairing goes over the connection that stays, which only counts a moment later.
         val justPaired = before.mac == null && link.paired != null
@@ -172,6 +194,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         notices.moving(if (onScreen) null else coming ?: out.find { it.state == SendState.SENDING && it.total > 0 }, coming != null)
     }
 
+    private fun since(id: String) = began.getOrPut(id, SystemClock::elapsedRealtime)
+
     private fun over(): String {
         val mine = link.address ?: return ""
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -183,8 +207,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
         history.add(item)
         when (item.kind) {
             "text" -> if (settings.copyText) copy(item.text, null)
-            "image" -> copy(null, item.files.first())
-            "files", "folder" -> MediaScannerConnection.scanFile(context, item.files.flatMap { it.walk().filter(File::isFile).take(1000).map(File::getPath) }.toTypedArray(), null, null)
+            "image" -> copy(null, File(item.files.first().where))
+            "files", "folder" -> MediaScannerConnection.scanFile(context, item.files.filter { Where.isPath(it.where) }.flatMap { File(it.where).walk().filter(File::isFile).take(1000).map(File::getPath) }.toTypedArray(), null, null)
         }
         if (!onScreen) notices.arrived(history.entries.first(), link.paired?.name ?: "your Mac", settings.copyText, settings.vibrate)
     }

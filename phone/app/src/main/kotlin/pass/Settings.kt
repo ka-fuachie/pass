@@ -1,6 +1,7 @@
 package pass
 
 import android.content.Context
+import android.net.Uri
 import pass.link.Paired
 
 class Settings(context: Context) {
@@ -13,6 +14,16 @@ class Settings(context: Context) {
     var vibrate: Boolean
         get() = store.getBoolean("vibrate", true)
         set(value) = store.edit().putBoolean("vibrate", value).apply()
+
+    /** Where files go, when that is not Downloads. */
+    var folder: Uri?
+        get() = store.getString("folder", null)?.let(Uri::parse)
+        set(value) = store.edit().putString("folder", value?.toString()).apply()
+
+    /** What is being written in that folder, to remove it after a crash. */
+    var half: String?
+        get() = store.getString("half", null)
+        set(value) { store.edit().putString("half", value).commit() }
 
     /** The questions that come right after pairing were asked. */
     var introduced: Boolean

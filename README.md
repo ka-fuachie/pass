@@ -35,7 +35,7 @@ From the Mac: drag something towards the top of the screen, press ⌥⌘S to sen
 
 From the phone: share to your Mac from any app, pick "Send to Mac" on selected text, or add "Send clipboard" to the quick settings.
 
-Text and copied images are ready to paste on the other side. Links open on the Mac, and come as a notification on the phone. Files go to Downloads. When the other device is away, things wait and go by themselves.
+Text and copied images are ready to paste on the other side. Links open on the Mac, and come as a notification on the phone. Files go to Downloads, or another folder you choose. When the other device is away, things wait and go by themselves.
 
 ## Security
 

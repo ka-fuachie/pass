@@ -12,12 +12,14 @@ import android.os.PowerManager
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 import android.provider.Settings.EXTRA_APP_PACKAGE
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -25,10 +27,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +58,9 @@ class MainActivity : ComponentActivity() {
     /** Shown once, right after pairing. */
     private var explain by mutableStateOf(false)
 
+    private var folder by mutableStateOf("Downloads")
+
+    private val askFolder = registerForActivityResult(OpenDocumentTree()) { tree -> if (tree != null) keep(tree) }
     private val askCamera = registerForActivityResult(RequestPermission()) { look() }
     private var askedAgain = false
     private val askNotifications: ActivityResultLauncher<String> = registerForActivityResult(RequestPermission()) { allowed ->
@@ -68,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        enableEdgeToEdge(SystemBarStyle.auto(0, 0), SystemBarStyle.auto(0, 0))
         setContent { PassTheme { Screens() } }
     }
 
@@ -97,7 +104,7 @@ class MainActivity : ComponentActivity() {
 
     private fun readClip() {
         if (core.settings.paired == null || !hasWindowFocus()) return
-        thread { val now = Clip.board(this); runOnUiThread { clip = now } }
+        thread { val now = Clip.board(this, arrived = false); runOnUiThread { clip = now } }
     }
 
     private fun allowed(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -105,6 +112,7 @@ class MainActivity : ComponentActivity() {
     private fun look() {
         camera = allowed(Manifest.permission.CAMERA)
         notifications = Build.VERSION.SDK_INT < 33 || allowed(Manifest.permission.POST_NOTIFICATIONS)
+        folder = core.settings.folder?.let(TreePlace::name) ?: "Downloads"
         background = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
     }
 
@@ -118,6 +126,18 @@ class MainActivity : ComponentActivity() {
             core.settings.askedNotifications = true
             askForNotifications()
         } else startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, packageName))
+    }
+
+    private fun choose(another: Boolean) { if (another) askFolder.launch(core.settings.folder) else keep(null) }
+
+    /** Files go there from now on. Null is Downloads. */
+    private fun keep(tree: Uri?) {
+        val both = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        if (tree != null && tree.authority != TreePlace.PHONE) { Toast.makeText(this, "Choose a folder on this phone", Toast.LENGTH_LONG).show(); return }
+        // The access to the folder before stays, because what was saved there is still in the list.
+        if (tree != null) contentResolver.takePersistableUriPermission(tree, both)
+        core.settings.folder = tree
+        look()
     }
 
     private fun use(entry: Entry): String? = when (entry.kind) {
@@ -156,21 +176,25 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(end) { if (end != null) scanning = false }
         BackHandler(typing || settings) { if (typing && end == PairingEnd.TOO_MANY) core.closePairing(); typing = false; settings = false; core.openPairing() }
 
+        // The clock and the battery have to stand out from what is behind them.
+        val bars = if (isSystemInDarkTheme() || page == Page.SCAN) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)
+        DisposableEffect(page == Page.SCAN) { enableEdgeToEdge(bars, bars); onDispose { } }
+
         AnimatedContent(page, transitionSpec = {
             if (targetState > initialState) (slideInHorizontally { it / 6 } + fadeIn()) togetherWith fadeOut() else fadeIn() togetherWith (slideOutHorizontally { it / 6 } + fadeOut())
         }, label = "page") { shown ->
             when (shown) {
-                Page.SCAN -> Scan(camera, if (end == PairingEnd.WRONG_QR) "That code is not good any more. Scan the one on your Mac now." else null, scanning, {
+                Page.SCAN -> PassTheme(isLight = false) { Scan(camera, if (end == PairingEnd.WRONG_QR) "That code is not good any more. Scan the one on your Mac now." else null, scanning, {
                     if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) || !core.settings.askedCamera) askCamera.launch(Manifest.permission.CAMERA)
                     else startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }, { scanning = true; core.pairWithSecret(it) }) { core.sawPairingEnd(); typing = true }
+                }, { scanning = true; core.pairWithSecret(it) }) { core.sawPairingEnd(); typing = true } }
                 Page.CODE -> TypeCode(end, state.met, core::pairWithCode, core::sawPairingEnd) {
                     // Three wrong ones closed it, so this starts over.
                     if (end == PairingEnd.TOO_MANY) core.closePairing() else core.sawPairingEnd()
                     core.openPairing(); typing = false
                 }
                 Page.HOME -> Home(state, clip, HomeActions({ settings = true }, { clip?.let { ListenService.start(this@MainActivity, it.uris); core.send(it) } }, { core.cancel(it) }, { core.retry(it) }, ::use))
-                Page.SETTINGS -> SettingsScreen(state, core.settings, background, ::allowBackground, notifications, ::allowNotifications, { core.forget() }, { core.clearReceived() }) { settings = false }
+                Page.SETTINGS -> SettingsScreen(state, core.settings, background, ::allowBackground, notifications, ::allowNotifications, folder, ::choose, { core.forget() }, { core.clearReceived() }) { settings = false }
             }
         }
         if (explain) AlertDialog({ explain = false }, { TextButton({ explain = false; allowBackground() }) { Text("Continue") } }, dismissButton = { TextButton({ explain = false }) { Text("Not now") } },

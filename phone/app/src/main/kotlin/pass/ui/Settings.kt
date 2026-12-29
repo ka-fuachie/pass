@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -38,7 +41,7 @@ import pass.State
 
 @Composable fun SettingsScreen(
     state: State, store: pass.Settings, background: Boolean, onBackground: () -> Unit, notifications: Boolean, onNotifications: () -> Unit,
-    onForget: () -> Unit, onClear: () -> Unit, onBack: () -> Unit,
+    folder: String, onFolder: (chosen: Boolean) -> Unit, onForget: () -> Unit, onClear: () -> Unit, onBack: () -> Unit,
 ) = Column(Modifier.fillMaxSize().background(Colors.back).verticalScroll(rememberScrollState()).systemBarsPadding().padding(bottom = 20.dp)) {
     Box(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) { Button(Icons.Back, "Back", onClick = onBack) }
     Text("Settings", Modifier.padding(start = 22.dp, top = 4.dp), style = MaterialTheme.typography.headlineLarge)
@@ -64,8 +67,20 @@ import pass.State
     Group({ Toggle("Copy text", copy) { copy = it; store.copyText = it } }, { Toggle("Vibrate", vibrate) { vibrate = it; store.vibrate = it } })
     Label("General")
     Group({
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 20.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("Save files to", style = MaterialTheme.typography.bodyLarge); Text("Downloads", color = Colors.dim, style = MaterialTheme.typography.bodyLarge)
+        var choosing by remember { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { choosing = true }.padding(start = 20.dp, end = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Text("Save files to", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(folder, Modifier.widthIn(max = 160.dp), Colors.dim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                    Icon(Icons.Chevron, null, Modifier.padding(start = 4.dp).size(18.dp), Colors.dim)
+                }
+                // Android's picker does not let anybody choose Downloads itself, so that one is offered here.
+                DropdownMenu(choosing, { choosing = false }, shape = RoundedCornerShape(20.dp), containerColor = Colors.high) {
+                    DropdownMenuItem({ Text("Downloads", style = MaterialTheme.typography.bodyLarge) }, { choosing = false; onFolder(false) }, leadingIcon = { if (folder == "Downloads") Icon(Icons.Check, "Chosen", Modifier.size(20.dp), Colors.accent) else Icon(Icons.Folder, null, Modifier.size(20.dp), Colors.dim) })
+                    DropdownMenuItem({ Text("Another folder", style = MaterialTheme.typography.bodyLarge) }, { choosing = false; onFolder(true) }, leadingIcon = { if (folder != "Downloads") Icon(Icons.Check, "Chosen", Modifier.size(20.dp), Colors.accent) else Icon(Icons.OpenFolder, null, Modifier.size(20.dp), Colors.dim) })
+                }
+            }
         }
     }, {
         Box(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(enabled = state.received.isNotEmpty(), onClick = onClear).padding(horizontal = 20.dp), Alignment.CenterStart) {
