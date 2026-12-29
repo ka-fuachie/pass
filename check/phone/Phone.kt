@@ -117,6 +117,17 @@ private fun copy(text: String) {
     home()
 }
 
+/** Shares a screenshot from the picture of it that Android shows in the corner, which opens the real share sheet. */
+private fun shareScreenshot(): Boolean {
+    for ((x, y) in listOf(340 to 2230, 340 to 2160, 400 to 2280, 340 to 2090)) {
+        home(); shell("input keyevent SYSRQ"); Thread.sleep(2500); shot("screenshot")
+        shell("input tap $x $y")
+        if (until("the share sheet", 8) { "Chooser" in front() || "resolver" in front().lowercase() }) return true
+        println("   in front: " + front())
+    }
+    return false
+}
+
 private fun night(on: Boolean) { shell("cmd uimode night ${if (on) "yes" else "no"}"); Thread.sleep(6000) }
 
 /** The Mac's side, as docs/protocol.md has it. */
@@ -211,6 +222,7 @@ private fun dial(identity: Identity, seconds: Int = 20): Mac? {
 private fun notices() = shell("dumpsys notification --noredact").let { said -> Regex("android\\.(title|text)=String \\(([^\\n]*)\\)").findAll(said).map { it.groupValues[2] }.toList() }
 
 private fun home() { shell("input keyevent HOME"); Thread.sleep(800) }
+private fun front() = shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'")
 private fun open() { shell("am start -n $APP/pass.MainActivity"); Thread.sleep(1200) }
 
 fun main() {
@@ -329,7 +341,6 @@ fun main() {
 
     // Links to a site that has its own app here. Android does not let Pass see that app.
     film = Film("links")
-    fun front() = shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity'")
     check("a link arrives for the YouTube app", mac.text("https://www.youtube.com/watch?v=aqz-KE-bpKQ", "link") && until("notification") { "Link from MacBook" in notices() })
     open(); press("youtube.com/watch?v=aqz-KE-bpKQ")
     check("the row opens it", until("another app", 10) { APP !in front() }); println("   in front: " + front()); shot("link-row")
@@ -347,6 +358,10 @@ fun main() {
     check("a shared page goes as a link", run { shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.com/x?y=1' -n $APP/pass.ShareActivity"); mac.take()?.first == "link https://example.com/x?y=1" })
     check("Android knows the saved file", media.isNotEmpty())
     check("a shared file reaches the Mac", run { shell("am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/$media --grant-read-uri-permission -n $APP/pass.ShareActivity"); mac.take()?.let { it.first == "files boarding-pass.pdf" && it.second.contentEquals(pdf) } == true })
+    check("Android's share sheet opens", shareScreenshot())
+    check("the Mac is in it", sees("MacBook")); Thread.sleep(1500); shot("share-sheet")
+    check("pressing it there sends the screenshot", run { press("MacBook"); mac.take()?.first?.startsWith("files Screenshot") == true })
+    home()
     check("text arrives to send back", mac.text("git rebase -i HEAD~3"))
     // Only a few tiles, so that all of them are on the first page.
     shell("settings put secure sysui_qs_tiles 'custom($APP/pass.SendTile),internet,bt,flashlight'"); Thread.sleep(3000)
