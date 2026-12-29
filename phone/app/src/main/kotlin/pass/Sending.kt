@@ -88,7 +88,7 @@ object Shares {
     fun offer(context: Context, mac: Paired?) {
         if (mac == null) return ShortcutManagerCompat.removeAllDynamicShortcuts(context)
         val shortcut = ShortcutInfoCompat.Builder(context, "mac").setShortLabel(mac.name).setLongLived(true)
-            .setIcon(IconCompat.createWithResource(context, R.mipmap.icon)).setCategories(setOf("pass.category.MAC"))
+            .setIcon(IconCompat.createWithResource(context, R.mipmap.mac)).setCategories(setOf("pass.category.MAC"))
             .setIntent(Intent(Intent.ACTION_MAIN).setClass(context, MainActivity::class.java)).build()
         ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }

@@ -93,6 +93,8 @@ class Core(private val context: Context) : Link.Events, Outbox.Events {
             downloads.tidy(); FolderPlace { images }.tidy()
             settings.folder?.let { TreePlace(context, it, settings).tidy() }
             outbox.start()
+            // Again after an update, which can look different.
+            Shares.offer(context, settings.paired)
         }
     }
 
